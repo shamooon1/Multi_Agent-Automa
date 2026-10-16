@@ -1,0 +1,908 @@
+COMSATS University Islamabad (CUI)
+Project Proposal
+for
+Automa: A Multi Agent Orchestration System to perform autonomous tasks
+By
+Muhammad Shamoon Hameed      CIIT/SP23-BCS-061/ISB
+Syed Israr Hussain CIIT/SP23-BCS-091/ISB
+SupervisorSir Qasim Malik
+Bachelor of Science in Computer Science (2023-2027)
+Abstract
+The proposed AUTOMA system is designed to democratize complex digital workflows by enabling users to execute multi-step operations through intuitive natural language prompts. Currently, enterprise automation relies heavily on rigid, rule-based scripts or isolated chatbots that lack the capability to perform secure, cross-platform actions autonomously. Organizations are forced to maintain fragmented toolchains where developers must manually code integrations for every new business process. This static approach creates significant bottlenecks, as non-technical professionals cannot independently automate their daily tasks without relying on IT support. Furthermore, when existing AI models encounter unexpected API errors or require sensitive permissions, they typically fail or execute actions without adequate human oversight. There remains a critical lack of a unified orchestration layer that seamlessly combines dynamic multi-agent task routing with deterministic security controls like transactional state checkpointing and real-time Human-in-the-Loop (HITL) approvals. First, AUTOMA aims to provide a centralized orchestration engine that intelligently decomposes user requests and routes them to specialized domain agents via the Model Context Protocol (MCP). Second, it seeks to guarantee execution reliability through an automated self-correction loop and context-aware Semantic Knowledge Retrieval (RAG). Finally, the project intends to ensure enterprise-grade security by implementing granular HITL governance and immutable audit logging for all automated tool executions. Ultimately, AUTOMA will bridge the gap between human intent and software execution, delivering a secure, scalable platform that empowers end-users to achieve unprecedented operational efficiency without compromising system integrity.
+Abbreviations
+SRS
+Software Require Specification
+PC
+Personal Computer
+MTBF
+Mean Time Between Failures
+Contents
+1.Abstract2
+1.1Abstracti
+1.2Introductioni
+1.3Problem Statementi
+1.4Problem Solution/Objectives of the Proposed Systemii
+1.5Related System Analysis/Literature Reviewii
+1.6Vision Statementiii
+1.7Scopeiii
+1.8Modulesiv
+1.8.1Module 1: User Profile & Authentication Managementiv
+1.8.2Module 2: Agent Interaction and Monitoring Dashboard Implementationiv
+1.8.3Module 3: Multi-Agent Orchestration Engine Developmentv
+1.8.4Module 4: Unified State and Semantic Memory Infrastructurev
+1.8.5Module 5: Domain Specific Agent Developmentv
+1.8.6Module 6: MCP Protocol Implementation and Tool Gatewayvi
+1.8.7Module 7: Contextual Memory and Knowledge Retrieval Systemvii
+1.8.8Module 8 : Implementation of AI Governance and Safety Guardrails Layerviii
+1.9System Limitations/Constraintsviii
+1.10Data Gathering Approachix
+1.11Project Contribution:ix
+1.11.1Implementation of the Model Context Protocol (MCP)ix
+1.11.2Supervisor Agent Architectureix
+1.11.3Unified State & Semantic Memory via PostgreSQLx
+1.11.4Secure Managed Authentication Middlewarex
+1.12Relevance to Course Modulesx
+1.13Tools and Technologiesxi
+1.14Project Stakeholders and Rolesxi
+1.15Module based Work Divisionxii
+1.16WBS and Gantt Chartxii
+1.16.1Gantt Chartxiv
+1.17Mockupsxiv
+1.18References:xvii
+2.Requirements Analysisxviii
+2.1User Classes and Characteristicsxviii
+2.2Operating Environmentxviii
+2.3Design and Implementation Constraintsxix
+2.4Use Case Diagram:xx
+2.5Functional Requirements:xxix
+2.5.1Mockup Based Requirement Analysisxxix
+2.5.2Event Response Table:xxxiv
+2.6Non-Functional Requirements:xxxvii
+2.7External Interface Requirementsxxxix
+3.Plagiarism Reportxli
+Project Category: (Select all the major domains of proposed project)
+ A-Desktop Application/Information System      B-Web Application/Web Application based Information System                                                  C-Problem Solving and Artificial Intelligence   D-Simulation and Modeling          E-Smartphone Application  F-Smartphone Game                                           G-Networks                                   H-Image Processing     Other (specify category) ________________ A-Desktop Application/Information System      B-Web Application/Web Application based Information System                                                  C-Problem Solving and Artificial Intelligence   D-Simulation and Modeling          E-Smartphone Application  F-Smartphone Game                                           G-Networks                                   H-Image Processing     Other (specify category) ________________
+ A-Desktop Application/Information System      B-Web Application/Web Application based Information System                                                  C-Problem Solving and Artificial Intelligence   D-Simulation and Modeling          E-Smartphone Application 
+ F-Smartphone Game                                           G-Networks                                   H-Image Processing     Other (specify category) ________________
+ A-Desktop Application/Information System      B-Web Application/Web Application based Information System                                                  C-Problem Solving and Artificial Intelligence   D-Simulation and Modeling          E-Smartphone Application 
+ F-Smartphone Game                                           G-Networks                                   H-Image Processing     Other (specify category) ________________
+Abstract
+The primary goal of this project is to develop an intelligent platform where AI agents can actively perform multi-step work across different software tools instead of just answering questions. We aim to implement a secure architecture that separates the AI's decision-making from its execution, ensuring the system is reliable and safe from hallucinations. Finally, the project seeks to enable dynamic workflow generation, allowing the system to instantly figure out the best way to solve a user's request without needing humans to pre-program every step
+This project transforms standard automation into intelligent action, providing a "digital employee" capable of planning and executing complex tasks autonomously, which drastically reduces manual workload for businesses.
+Introduction
+The purpose of this project proposal is to outline the architectural design and implementation strategy for AI Agent Orchestration Platform, a system aimed at solving automation from static level to autonomous reasoning. This document details the technical objectives, system methodology, and the integration of neuro-symbolic AI to address current limitations in workflow automation. In the modern digital landscape, organizations operate using a fragmented ecosystem of specialized software tools, ranging from IT service desks to customer relationship management platforms. Currently, employees spend a significant portion of their time manually transferring context between these disconnected systems to perform routine cross domain tasks. While traditional automation tools offer reliability, they rely on rigid, pre-defined workflows that inevitably fail when faced with unstructured data or novel user requests. Conversely, Large Language Models (LLMs) possess the reasoning capabilities to understand complex intent but lack the secure, deterministic tooling required to execute real-world actions so this is where our orchestration platform comes to combine LLM orchestration with dynamic workflow generation at run time.
+Problem Statement
+    Current automation platforms like n8n excel at deterministic tasks but suffer from a critical "design-time" bottleneck, requiring developers to manually pre-configure every logic path and trigger. This rigidity makes workflows brittle; a single unstructured workflow causes the pipeline to fail, demanding constant human intervention. Conversely, while Generative AI offers the semantic understanding to interpret diverse user intents, it lacks the architectural reliability to execute complex actions without hallucinating. Organizations are thus trapped between static, unadaptable scripts and unsafe "black box" agents. There is a critical need for a system capable of dynamic workflow generation, where an autonomous orchestrator constructs optimal execution paths at runtime based on context rather than fixed flowcharts. This project addresses this gap by developing a orchestration platform that fuses the reasoning of LLMs with the security of deterministic tooling, effectively transforming static automation into intelligent, adaptive orchestration
+Problem Solution/Objectives of the Proposed System
+The proposed application is a AI Agent Orchestration Platform that introduces a "Neuro-Symbolic" architecture to solve the trade-off between flexible reasoning and reliable execution. Unlike traditional automation tools that require humans to map every step, this system employs a Cognitive Orchestrator (built on LangGraph) that functions as an intelligent supervisor, capable of interpreting high-level user intents and dynamically constructing execution plans at runtime. This probabilistic "Brain" is decoupled from the execution layer; instead of directly calling APIs, it delegates tasks to specialized "Domain Agents" (e.g., IT, Sales) that operate within strict functional boundaries. These agents utilize a Model Context Protocol MCP interface to access a deterministic "Toolbox" powered by n8n or Composio, ensuring that every action is executed via pre-validated, secure workflows rather than hallucinated code. To address security concerns, the system implements a Proxy Execution Pattern, where sensitive OAuth tokens are injected by the backend middleware only at the moment of execution, ensuring a environment where the AI model never accesses raw credentials
+BO-1: To develop a state based reasoning engine that dynamically constructs multi-step execution graphs at runtime, reducing manual workflow configuration by 80%.
+BO-2: To implement a zero-trust credential gateway that injects OAuth tokens only at the moment of execution, ensuring complete isolation between the AI model and sensitive keys.
+BO-3: To eliminate AI hallucinations by restricting agent actions to a strict registry of pre-validated, deterministic tools via the MCP.
+BO-4: To establish a tool architecture that allows for the real-time addition of new enterprise integrations without requiring codebase refactoring or system downtime.
+Related System Analysis/Literature Review
+Zapier A cloud-based tool for linear automation that connects apps via static "trigger-action" sequences. Its primary weakness is its reliance on manually configured workflows, rendering it brittle and prone to breakage whenever unstructured data or unpredicted edge cases occur.
+n8n A node-based workflow engine that allows developers to build complex integrations via a visual interface. Despite its flexibility, it remains a deterministic "design-time" system; users must hard-code every logic path, making the system unable to dynamically adapt to novel requests without breaking.
+Table 1   Related System Analysis with proposed project solution
+Application Name
+Weakness
+Proposed Project Solution
+zapier
+Lack of ability to implement complex non-linear logic
+Scaling Costs
+Semantic Understanding of LLMs to implement complex and non linear logic.
+n8n
+Design-Time Bottleneck
+Static Execution
+Maintenance Overhead
+Dynamic workflow executon
+Autonomous tool configuration
+Vision Statement
+AI Orchestration Platform is a programmable, open-source cognitive infrastructure that democratizes access to agentic reasoning, allowing builders to compose, debug, and deploy autonomous workflows as easily as writing code. Unlike enterprise-gated platforms like ServiceNow or limited no-code tools like Zapier, Our Product provides a transparent, code-first foundation for Neuro Symbolic AI, evolving to become the standard operating system where the world's developers build, share, and scale autonomous agents without limits
+Scope
+The scope of this project encompasses the design and development of an AI Orchestration Platform capable of autonomously planning and executing complex enterprise workflows based on natural language user prompts. The system is bounded by a Client-Side Interaction Layer that features a real-time chat interface and implements a OAuth 2.0 authorization flow, ensuring secure user authentication without exposing sensitive credentials to the browser. The core intelligence resides in a Cognitive Orchestration Module built on LangGraph, where a Supervisor Agent utilizes a Large Language Model to interpret user intent, dynamically construct a multi-step workflow at runtime, and delegate tasks to specialized Domain Agents
+Functionally, the system differentiates itself through a Model Context Protocol MCP Interface Layer, which standardizes tool discovery. Agents access external capabilities via a robust Tooling & Execution Engine—utilizing either a self-hosted n8n instance for visual workflow management or a code-native SDK like Composio to perform authenticated actions against enterprise APIs securely. Crucially, the project includes a Dual Layer Memory Architecture backed by PostgreSQL: a Transactional State Store to persist conversation context and enable debugging across server restarts, and a Semantic Knowledge Engine that allows agents to query internal documentation for policy-aware decision-making.
+Security functionalities are defined by a Zero-Trust Credential Injection mechanism, ensuring that the reasoning engine never accesses raw API keys directly.The infrastructure scope is limited to a containerized Docker deployment on an Azure Virtual Machine, ensuring a reproducible production environment. The project explicitly excludes Robotic Process Automation (RPA) for legacy desktop applications, focusing strictly on modern, API-first orchestration. Ultimately, this system delivers a functional prototype demonstrating the shift from static automation scripts to fully adaptive, self-correcting AI workforce orchestration.
+Modules
+Module 1: User Profile & Authentication Management
+FE-1: User Account Creation & Management
+User registration
+Edit profile, change password
+View profile information
+FE-2: Secure Login & Authentication System
+Email/password login
+Token-based authentication (OAuth 2.0)
+Session management
+Logout flow
+FE-3: Security Features
+Password hashing
+Rate limiting 
+Email verification
+Module 2: Agent Interaction and Monitoring Dashboard Implementation
+FE-1: User prompt:
+Functionality: The core of this screen is a simple, intuitive input area where the user enters a high-level, natural language request—the task they want the system to execute.
+Role in Architecture: The prompt entered here is immediately passed to the Orchestrator Agent (M2), which then begins the process of semantic routing and task decomposition. This initiates the entire dynamic workflow.
+Goal: To allow users to command complex, multi-step business processes without needing to know which individual agent or tool is require.
+FE-2: Observability of the workflow:
+Workflow Observability provides real-time transparency into the AI's decision-making and execution layers, validating the system's core capabilities.
+Module 3: Multi-Agent Orchestration Engine Development
+The Supervisor Agent functions strictly as the cognitive planner of the system; it delegates rather than executes. Its core responsibility is to ingest natural language promptsThis feature consists of five technical steps:
+Context Ingestion: The Supervisor wraps the user’s raw text prompt with the current system state, conversation history, and the JSON schemas of all registered Domain Agents.
+Semantic Decomposition: Using the LLM, it breaks multi-step requests into discrete sub-tasks. (e.g., "Fix the login bug and notify the team" splits into Task A: Jira Ticket Creation, and Task B: Slack Notification).
+Targeted Routing & Payload Generation: For each sub-task, the Supervisor identifies the correct Domain Agent and generates a strict, Pydantic-validated input payload, stripping away irrelevant context so the worker agent remains strictly focused.
+Ambiguity Handling: If a prompt lacks required parameters or requests an unregistered capability, the Supervisor halts decomposition and routes to a conversational fallback node to ask the user for clarification.
+Module 4: Unified State and Semantic Memory Infrastructure
+FE-1: The Shared State Schema: Implementation of AgentState object that persists across the entire lifecycle of a request. All agents read from and write to this single source of truth, eliminating the need for complex point-to-point API messaging between agents.
+FE-2: Semantic Handoff Protocol: A structured communication mechanism where the Orchestrator modifies the state’s next pointer, effectively transferring execution control and context to the target worker without losing conversation history.
+Module 5: Domain Specific Agent Development
+This module focuses on the creation and management of specialized "worker" agents within the Automa orchestration engine. To prevent LLM context overload and enforce the Principle of Least Privilege, Automa avoids using a single monolithic AI. Instead, tasks are delegated to a roster of distinct, domainspecific agents, each granted access only to the exact tools required for their department.
+FE-1: Core Agents & Tool Sandboxing: This feature handles the implementation of the system's baseline worker agents. Each agent is instantiated with a highly specific system prompt defining its operational boundaries and is restricted to a dedicated subset of the Model Context Protocol (MCP) tool registry. Upon receiving a task, the agent's sole responsibility is to format the correct parameters and execute the action via the tool gateway (Composio/n8n). The prototype includes three core operational agents:
+IT & Engineering Agent.
+HR & Administrative Agent.
+Sales & Marketing Agent.
+FE-2: Extensible Agent Registration Pipeline (Plug and Play Framework) To ensure the long-term scalability of the Automa platform, the system includes a data-driven registration pipeline that allows developers to introduce new custom or open-source domain agents into the ecosystem. This eliminates the need to rewrite or hardcode changes into the core Supervisor Agent's routing logic.
+Registration API & Interface: The system provides a dedicated REST API endpoint (and an accompanying admin dashboard interface) specifically for onboarding new agents. A developer registers an agent by submitting a structured JSON payload containing the new agent and an array of required mcp tool ids.
+Relational Database Persistence : Instead of hardcoding these agent definitions in the source code, the API saves the submitted agent profile directly into a dedicated PostgreSQL table. This table acts as the system's active roster.
+Dynamic Supervisor Prompt Injection: The Supervisor Agent’s routing capability is entirely data-driven. Upon receiving a user request, the orchestration backend executes a lightweight read query to the PostgreSQL database to retrieve all currently active agents. These agent names and descriptions are dynamically injected into the Supervisor’s LLM context window at runtime, allowing the LLM to instantly recognize and route to newly added agents.
+Universal Worker Node :To avoid compiling new graph nodes every time an agent is registered, the LangGraph architecture utilizes a single Universal Worker Node. When the Supervisor routes a task to a newly registered agent (e.g., "Finance Agent"), the Universal Node intercepts the route, fetches the specific "Finance Agent" system prompt and tool bindings from the database, and temporarily assumes that persona to execute the task.
+Zero-Trust Tool Binding via MCP: When the Universal Worker Node adopts the new agent's persona, the backend translates the agent's approved tool array into Pydantic schemas recognized by the Model Context Protocol (MCP) server. The agent is strictly bound only to those authorized Composio/n8n webhooks, enforcing security by default.
+Module 6: MCP Protocol Implementation and Tool Gateway
+FE-1: Tool Discovery: Composio's MCP server has a built-in tools endpoint. When your LangGraph Supervisor connects to it, Composio automatically returns the schemas for all the apps you have enabled (like Jira, Slack, or GitHub).
+FE-2: Protocol Translation: Composio natively acts as the JSON-RPC 2.0 to Webhook Translator. Your LangGraph agent speaks standard JSON-RPC to the MCP server, and Composio translates that into the specific REST API calls required by the external apps, injecting the correct OAuth tokens along the way.
+FE-3: Schema Validation: Composio enforces strict Pydantic model validation on its end. If your LLM hallucinates a parameter (e.g., sending a string instead of an integer for a Jira ticket ID), Composio's MCP server will catch the error, reject the request, and return a structured error message back to LangGraph so the agent can self-correct.
+Module 7: Contextual Memory and Knowledge Retrieval System
+To effectively manage complex, multi-step tasks, the orchestration engine requires a robust memory architecture. This module utilizes PostgreSQL to handle both the short-term transactional state of active workflows and the long-term semantic retrieval of company knowledge.
+FE-1: Transactional State Checkpointing (Short-Term Memory) This feature provides the short-term memory required to manage active agent workflows. The orchestration engine uses a PostgreSQL Checkpointer to actively record the current context of the graph execution.
+Graph State Persistence: After every single node execution (e.g., after the Supervisor delegates a sub-task or an agent executes a tool), the checkpointer saves the entire current state of the graph to the database. This state includes the active conversation history, current variables, and the next pending steps in the execution plan.
+Workflow Pausing and "Time Travel": By persistently saving the state, the system enables a "Time Travel" capability. If a workflow reaches a node that requires external intervention—such as waiting for a Human-in-the-Loop (HITL) approval—the graph execution can be safely paused, with its exact momentary state preserved in the database.
+Seamless Resumption: Hours or days later, once the human approval is received, the orchestrator queries PostgreSQL for that specific checkpoint. The system reloads the exact state and resumes the workflow precisely where it left off, ensuring zero loss of context or task data.
+FE-2: Semantic Knowledge Retrieval (Long-Term Memory) This feature serves as the system's long-term memory, ensuring that domain agents base their responses and actions on verified internal ground truth rather than generalized, potentially inaccurate LLM knowledge.
+RAG Implementation via pgvector: The system implements a Retrieval-Augmented Generation (RAG) pipeline backed by the pgvector extension in PostgreSQL. Internal company documentation, such as HR policies, procedure manuals, and operational PDFs, are processed and stored as mathematical vector embeddings within the database.
+Contextual Querying: When an agent needs to answer a policy-specific question or reference a company procedure, it generates a search query. The system performs a vector similarity search against the pgvector database to retrieve the specific document paragraphs most relevant to the user's prompt.
+Hallucination Prevention: The retrieved ground-truth documentation is injected directly into the agent's context window. By forcing the agent to synthesize its answer strictly based on these retrieved internal policies, the system effectively neutralizes the risk of the LLM hallucinating company rules or fabricating information.
+Module 8 : Implementation of AI Governance and Safety Guardrails Layer
+This feature implements a deterministic governance mechanism that prevents the autonomous execution of high-risk actions. It ensures the orchestration engine suspends its workflow and waits for an explicit API signal from an authorized human administrator before proceeding with critical tasks.
+The HITL pipeline operates through four core technical steps:
+Tool Risk Classification: Tools within the MCP registry are configured with strict risk tags. While benign tools (e.g., fetching internal data) execute autonomously, irreversible actions (e.g., sending external emails or modifying database records) are flagged to require approval.
+LangGraph Breakpoint Suspension: When a domain agent attempts to invoke a flagged tool, the LangGraph engine triggers an explicit breakpoint. The PostgreSQL Checkpointer saves the exact execution state, and the workflow is fully suspended.
+Admin Review Interface: The backend surfaces the pending action to the frontend dashboard. The human admin can review the full context, including the agent's name, the target API, and the exact JSON payload the LLM generated.
+API Resumption Signal: The workflow remains paused until an authorized user clicks "Approve" or "Reject," sending a secure REST API signal to the backend. If approved, the engine reloads the checkpoint and executes the tool. If rejected, the system feeds the rejection reason back to the agent for self-correction or task termination.
+System Limitations/Constraints
+Static Tool Boundaries:
+To strictly enforce the Principle of Least Privilege, the agents function within a "Closed Sandbox." The system cannot autonomously learn or invent new API integrations at runtime. If a user requests an action for which no specific tool has been coded and registered in the MCP server the workflow will deterministically fail.
+Dependency on External API Availability:
+The platform operates as a meta-orchestrator and is therefore heavily dependent on the uptime and rate limits of third-party providers A service outage or rate-limit throttle from any underlying model provider or SaaS tool will cause the orchestration layer to stall, a vulnerability that self-contained on-premise software does not share.
+Finite Context Window:
+The agent's ability to maintain state is strictly bound by the LLM’s context window. In extremely long-running workflows or complex retrieval tasks involving massive documentation, the system faces Context Drift, where early instructions or constraints may be "pushed out" of memory, leading to potential loss of fidelity in multi-day tasks.
+Probabilistic Non-Determinism:
+While the execution layer (tools) is deterministic, the reasoning layer (LLM) is inherently probabilistic. There remains a non-zero failure rate (<5%) where the agent may misinterpret ambiguous instructions or hallucinate incorrect tool parameters, requiring the implementation of costly "Self-Correction" retry loops that traditional static code does not need
+Data Gathering Approach
+Literature Review and Architectural Analysis
+Comparitive Technology Assessment
+Industry Standard and Security Best Practices
+Use case Simulation and Feasibility Study
+Project Contribution:
+The proposed Autonomous Multi-Agent Orchestration Platform introduces some key innovations in how autonomous agents discover tools, manage state, and execute complex workflows. Unlike traditional linear automation , this system contributes the following advancements:
+ Implementation of the Model Context Protocol (MCP)
+A primary conceptual contribution is the adoption of the Model Context Protocol (MCP) for standardized tool execution.
+The Innovation: Traditional agent systems rely on brittle, hard-coded API wrappers for each external tool. This project implements MCP to decouple the agent's reasoning engine from the tool's implementation details.
+Technical Value: This allows agents to "discover" and utilize new tools (e.g., Jira, Slack, GitHub) dynamically via the Composio managed backend without requiring code changes to the core agent logic. It represents a shift from static integration to dynamic, protocol-based tool interoperability.
+ Supervisor Agent Architecture
+The system moves beyond standard Directed Acyclic Graphs common in simple LangChain workflows, introducing a stateful, cyclic architecture using LangGraph.
+The Innovation: The architecture designates a "Supervisor" LLM that plans tasks and delegates them to specialized "Worker" agents 
+Unique Design: Crucially, the system supports cyclic loops, allowing the Supervisor to review a Worker's output, reject it if it fails quality checks, and command a retry. This self-correction loop is a significant improvement over "fire-and-forget" automation models.
+ Unified State & Semantic Memory via PostgreSQL
+To address the "stateless" nature of LLMs, the system implements a unified persistence layer using PostgreSQL with the pgvector extension.
+Technical Decision: Instead of maintaining disparate databases for session history (NoSQL) and semantic search (Vector DB), this project consolidates both into a single, ACID-compliant infrastructure.
+Performance Enhancement: This enables the system to simultaneously perform RAG (Retrieval-Augmented Generation) on internal policy documents and maintain granular checkpoints of agent states. If the system crashes, the agents can resume exactly where they left off without context loss.
+Secure Managed Authentication Middleware
+The system integrates Composio as a security middleware to handle OAuth 2.0 handshakes and token management.
+Usability & Security: This abstracts the complexity of authentication from the agent. The system introduces a pattern where agents possess "permissions" rather than "credentials," significantly reducing the risk of API key leakage while maintaining the ability to perform authenticated actions on behalf of the user
+Relevance to Course Modules
+Software Engineering: Applied SDLC phases, requirement gathering, design modeling.
+Database Systems: used postgresql for memory context storage for our agents
+Web Technologies: Developed Dashboard with React/Nextjs. Used Django for backend architecture 
+Artificial Intelligence/Machine learning: Used langGraph and Gemini Api as llm model, built AI agents for specified domains
+Cybersecurity: Integrated secure authentication and headless authorization
+Tools and Technologies
+Table 2: Tools and Technologies for Proposed Project
+Tools
+And
+Technologies
+Tools
+Version
+Rationale
+MS Visual Studio
+Latest
+IDE
+PostgreSQL/ChromaDB
+Latest
+LangGraph/LangChain
+Latest
+Inference Engine
+Gemini
+Latest
+Llm model
+React/NextJS
+Latest
+Front-end Development
+Django
+Latest
+Back-end Development
+CrewAI
+Agent development
+Composio
+Tools API integeration
+Model Context Protocol MCP
+Docker
+Pydantic
+Project Stakeholders and Roles
+Table 3 Project Stakeholders for Proposed Project
+Project Sponsor
+ COMSATS University Islamabad, Islamabad Campus
+Stakeholder
+Muhammad Shamoon Hameed( Student)
+Syed Israr Hussain (Student)
+Sir Qasim Malik: Project Supervisor
+Final year Project Evaluation Committee
+Module based Work Division
+Table 4 Team Member Work Division for Proposed Project
+Student Name
+Student Registration Number
+Responsibility/ Module / Feature
+Syed Israr Hussain
+Muhammad Shamoon Hameed
+SP23-BCS-091
+Sp23-BCS-061
+Module 1: Frontend Implementation (Dashboard and landing pages)
+Module 4: Building Specified Domain Agents
+Module 3: Global State Management Implementation for Agents to collaborate on tasks:
+Module 2: Building Inference logic and orchestrator agent
+Module 5: buidling Custom MCP server and integerating tools
+Module 6: implementing memory context for workflows and agents
+Module 7: Implementing Gaurdrails and Security protocols to deal with agent hallucinations.
+WBS and Gantt Chart
+WBS:
+ID
+WBS Element
+Duration (Days)
+1
+ANALYSIS PHASE
+50
+1.1
+Project Initiation & Planning
+20
+1.2
+Requirement Gathering
+8
+1.3
+Scope Finalization
+7
+1.4
+Architecture & Module Breakdown
+7
+1.5
+WBS & Gantt Chart Preparation
+8
+2
+DESIGN PHASE
+45
+2.1
+System Design
+18
+2.2
+High-Level Architecture Design
+8
+2.3
+Database & Memory Design
+7
+2.4
+MCP Server API Design
+5
+2.5
+UI/UX Wireframes
+5
+2.6
+Design Sign-off
+2
+3
+DEVELOPMENT PHASE
+190
+3.1
+Frontend Development (M1)
+25
+3.2
+Orchestrator Agent Development (M2)
+45
+3.3
+Global Shared State Management (M3)
+30
+3.4
+Domain Agents Development (M4)
+30
+3.5
+MCP Server Development (M5)
+20
+3.6
+Memory System (M6)
+25
+3.7
+Guardrails & Governance (M7)
+15
+4
+TESTING PHASE
+40
+4.1
+Unit Testing
+10
+4.2
+Integration Testing
+10
+4.3
+Agent Collaboration Testing
+10
+4.4
+Load & Stress Testing
+10
+5
+IMPLEMENTATION PHASE
+25
+5.1
+Docker Containerization
+7
+5.2
+Azure VM Deployment
+6
+5.3
+System Monitoring Setup
+6
+5.4
+Production Deployment
+6
+6
+COMPLETION PHASE
+15
+6.1
+Technical Documentation
+5
+6.2
+User Manual
+3
+6.3
+Final Report Writing
+4
+6.4
+FYP Viva Preparation
+3
+Gantt Chart
+Mockups
+Mockup 1: Main Dashboard — Prompt Input & Live Execution View
+Mockup 2: Human-in-the-Loop (HITL) Approval Interface
+Mockup 3: Agent and Tool Registry
+Mockup 4: State Checkpointing & Time Travel
+Mockup 5: RAG Knowledge Retrieval Interface (M6)
+References:
+  Introducing the Model Context Protocol (MCP): A Standard for Connecting AI Models to Systems. Retrieved from https://www.anthropic.com/news/model-context-protocol
+  LangGraph: Building Stateful, Multi-Actor Applications with LLMs. LangChain Documentation. Retrieved from https://langchain-ai.github.io/langgraph/
+  Lewis, P., et al. (2020). Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks. Proceedings of the 34th Conference on Neural Information Processing Systems (NeurIPS 2020).
+OWASP Top 10 for Large Language Model Applications. Version 2.0. Retrieved from https://owasp.org/www-project-top-10-for-large-language-model-applications/
+Xi, Z., et al. (2023). The Rise and Potential of Large Language Model Based Agents: A Survey. arXiv preprint arXiv:2309.07864.
+pgvector: Open-source vector similarity search for Postgres. Retrieved from https://github.com/pgvector/pgvector
+Chase, H. (2023). Agents: The Future of LLM Applications. LangChain Blog.
+Requirements Analysis
+User Classes and Characteristics
+User Class
+Description
+Technical Proficiency
+System Access
+Primary Interaction
+End User
+The sole interacting professional who uses the platform to automate complex enterprise workflows (e.g., CRM, IT, Sales) via natural-language prompts.
+Low. Requires no knowledge of AI architecture, backend code, LangGraph, or MCP. Familiar with standard business tools.
+Standard. Limited to task initiation (prompting), system observability (monitoring agents), and result verification.
+Chat interface and workflow observability dashboard.
+Operating Environment
+The Autonomous Multi-Agent Orchestration Platform is a distributed system comprising a web-based client interface, a backend orchestration server, and reliance on external cloud-based APIs. The system shall operate under the following environmental conditions:
+Client Environment (End User)
+OE-1: The platform's web interface shall operate correctly and responsively on modern desktop web browsers, specifically: Google Chrome (version 90 and above), Mozilla Firefox (version 88 and above), Microsoft Edge (version 90 and above), and Apple Safari (version 14 and above).
+OE-2: The client interface requires an active, stable broadband internet connection to communicate with the backend server and observe real-time agent workflow execution.
+Server & Backend Environment
+OE-3: The backend services—including the LangGraph supervisor architecture, custom MCP servers, and n8n workflows—shall be deployable on standard server operating systems: Linux (Ubuntu 20.04 LTS or newer recommended), macOS (12.0 Monterey or newer), or Windows 10/11 (preferably utilizing Windows Subsystem for Linux - WSL 2).
+OE-4: The server operating environment must support and have installed Python 3.10+ (for LangGraph, MCP, and RAG pipelines) and Node.js 18+ (for the web application backend and n8n orchestration).
+OE-5: If deployed in a containerized environment, the system shall operate fully within Docker Engine (version 24.0+) to ensure consistent cross-platform execution.
+External Dependencies & Cloud Infrastructure
+OE-6: The server environment must maintain continuous, secure outbound HTTPS (Port 443) network access to external cloud providers. This is strictly required to route prompts and receive responses from the Google Gemini API, which acts as the core reasoning engine for the agents.
+OE-7: The environment must allow secure API/Webhook connections to the enterprise domains the agents interact with (e.g., CRM platforms, IT service management tools, or external databases).
+Design and Implementation Constraints
+CON-1: Core Orchestration Language The backend multi-agent orchestration layer must be implemented using Python (version 3.10 or higher), specifically utilizing the LangGraph framework.
+Rationale: LangGraph is currently the most robust industry-standard framework for managing complex, stateful agent architectures (like your Supervisor/Worker model). Python is required to leverage the vast majority of modern AI and machine learning libraries.
+CON-2: LLM Provider Dependency The system shall exclusively utilize the Google Gemini API for all Large Language Model (LLM) reasoning, data extraction, and natural language processing tasks.
+Rationale: The target operating environment lacks the high-end, dedicated GPUs necessary to run large models locally. Relying on Gemini ensures high-performance reasoning while keeping local hardware requirements low.
+CON-3: Tool Integration Standard All secure connections between the autonomous agents and external domain tools (e.g., CRM databases, IT workflows) must be facilitated through custom Model Context Protocol (MCP) servers.
+Rationale: MCP provides a standardized, secure, and isolated boundary for external tool execution. This ensures that agents cannot arbitrarily execute unauthorized code or access unapproved systems.
+CON-4: Deterministic Data Structuring All inter-agent communication, tool outputs, and API responses passed to the frontend must be strictly formatted as JSON, enforced by Pydantic schemas.
+Rationale: Because agents are probabilistic by nature, strict JSON schemas are required to force deterministic outputs. Without this constraint, downstream agents or the web frontend might fail due to hallucinated or improperly formatted data.
+CON-5: Asynchronous Execution The backend architecture must implement asynchronous processing (e.g., using FastAPI background tasks or message queues) for all agent workflows.
+Rationale: Agentic workflows, especially those utilizing RAG (Retrieval-Augmented Generation) and external API calls, are heavily time-delayed. Synchronous execution would cause the End User's web interface to freeze or timeout while waiting for the agents to finish a 7-second or longer task.
+CON-6: Web Application Stack The End User interface and standard backend APIs shall be developed using a modern JavaScript/TypeScript stack (e.g., Next.js/React and Node.js/Express).
+Rationale: This leverages the existing technical expertise of the development team (MERN stack experience) and ensures seamless integration with Node-based tools like n8n.
+Use Case Diagram:
+UC-01: User Registration and Authentication
+Field
+Description
+Use Case ID
+UC-01
+Use Case Name
+User Registration and Authentication
+Actor(s)
+End User, System Administrator
+Module Reference
+Module 1 – User Profile & Authentication Management
+Trigger
+User accesses the Automa web application for the first time or attempts to log in.
+Pre-conditions
+1. The user has a valid email address.
+2. The Automa web application is running and accessible.
+Normal Flow
+1. User navigates to the registration page.
+2. User enters name, email address, and a password meeting complexity requirements.
+3. System validates input and sends an email verification link.
+4. User clicks the verification link to activate the account.
+5. User returns to the login page, enters credentials.
+6. System validates credentials against hashed password store.
+7. System issues a JWT access token and refresh token.
+8. User is redirected to the main dashboard.
+Alternative Flow
+AF-1 (OAuth Login): User selects 'Login with Google'. System redirects to OAuth 2.0 provider. Upon successful authorisation, system creates or binds account and issues JWT tokens.
+AF-2 (Forgotten Password): User selects 'Forgot Password', enters email, receives reset link, and sets a new password.
+Exception Flow
+EF-1: Invalid credentials — system returns HTTP 401 with a generic error message (no user enumeration).
+EF-2: Rate limit exceeded — system returns HTTP 429 after 5 failed login attempts within 10 minutes and locks the account temporarily.
+Post-conditions
+User is authenticated and a valid JWT session token is active. All subsequent API requests are authorised via the token.
+Business Rules
+Passwords must be hashed using bcrypt (minimum cost factor 12). Email verification is mandatory before first login. RBAC role is assigned upon account creation (default: End User).
+Non-Functional
+Authentication response must complete within 2 seconds under normal load.
+UC-02: Submit Autonomous Task Prompt
+Field
+Description
+Use Case ID
+UC-02
+Use Case Name
+Submit Autonomous Task Prompt
+Actor(s)
+End User, Gemini LLM (External System), Composio/n8n (External System)
+Module Reference
+Module 2 – Agent Interaction Dashboard
+Trigger
+Authenticated End User types a natural language task request in the chat interface and submits.
+Pre-conditions
+1. User is authenticated with a valid JWT session.
+2. At least one domain agent is registered and active in the system.
+3. Relevant tool integrations are configured in the MCP Tool Registry.
+Normal Flow
+1. User types a natural language request (e.g., 'Create a Jira ticket for the login bug and notify the team on Slack').
+2. System passes the prompt to the Supervisor Agent (LangGraph node).
+3. Supervisor invokes Gemini LLM to perform semantic decomposition of the prompt.
+4. LLM outputs a structured execution plan identifying required sub-tasks and target domain agents.
+5. Supervisor constructs a Directed Acyclic Graph (DAG) of execution at runtime.
+6. Supervisor delegates sub-tasks to the IT Agent and Communication Agent respectively.
+7. Each domain agent queries the MCP server to discover available tools.
+8. Agents invoke the appropriate tools; MCP server validates parameters via Pydantic schema.
+9. MCP server translates the request to a webhook call to Composio/n8n.
+10. Composio injects the OAuth token and executes the API action.
+11. Results are returned through the agent graph to the Supervisor.
+12. Supervisor compiles the final response and updates the shared AgentState.
+13. Dashboard displays the completed task result with a full workflow trace.
+Alternative Flow
+AF-1 (Clarification Required): Supervisor determines the prompt is ambiguous. System returns a clarification question to the user before proceeding.
+AF-2 (HITL Trigger): Supervisor identifies the task as high-risk (e.g., sending mass emails). System pauses execution and triggers UC-12 (HITL Approval) before proceeding.
+Exception Flow
+EF-1: Unregistered tool requested — MCP server returns a structured error; Supervisor reports to user that the capability is unavailable.
+EF-2: LLM API timeout — system retries up to 3 times with exponential backoff; if all retries fail, user is notified.
+EF-3: Pydantic validation failure — MCP server rejects the hallucinated parameter; Supervisor enters self-correction retry loop (max 2 retries).
+Post-conditions
+Task is executed and results are stored in the PostgreSQL checkpoint. Workflow trace is visible in the observability dashboard.
+Business Rules
+Agents must only invoke tools registered in the MCP Tool Registry. The LLM reasoning layer must never receive raw OAuth tokens. All actions must be logged in the audit trail.
+Non-Functional
+Workflow initiation (prompt to first agent action) must occur within 5 seconds. Full workflow completion target: <30 seconds for tasks involving ≤3 tool calls.
+UC-03: Monitor Real-Time Workflow Execution
+Field
+Description
+Use Case ID
+UC-03
+Use Case Name
+Monitor Real-Time Workflow Execution
+Actor(s)
+End User, System Administrator
+Module Reference
+Module 2 – Agent Interaction and Monitoring Dashboard
+Trigger
+A task has been submitted (UC-02) and the workflow is in progress.
+Pre-conditions
+1. User is authenticated.
+2. A workflow execution is active or recently completed.
+Normal Flow
+1. Upon task submission, the dashboard transitions to the Workflow Observability View.
+2. System streams real-time updates via WebSocket connection.
+3. Dashboard displays each agent invocation as a node with: Agent name, Tool called, Input parameters, Execution status (Pending / Running / Success / Failed), Output summary.
+4. State transitions in the LangGraph DAG are visualised sequentially.
+5. Upon completion, a consolidated task summary is displayed with a full execution trace.
+Alternative Flow
+AF-1 (Paused Workflow): If HITL approval is pending, the workflow trace shows a 'Waiting for Approval' node with a timestamp.
+Exception Flow
+EF-1: WebSocket disconnection — client falls back to polling the REST API at 3-second intervals to retrieve state updates.
+Post-conditions
+User has full observability of the workflow execution, including individual agent decisions and tool invocations.
+Business Rules
+Sensitive credentials and OAuth tokens must never appear in the observability view. Tool inputs/outputs must be displayed in sanitised form.
+Non-Functional
+Real-time updates must appear within 500 ms of state change. Dashboard must remain responsive with up to 20 concurrent active workflows.
+UC-04: State Checkpointing and Time Travel
+Field
+Description
+Use Case ID
+UC-04
+Use Case Name
+State Checkpointing and Time Travel (Pause and Resume)
+Actor(s)
+End User, System (automated), HITL Approver
+Module Reference
+Module 4 – Unified State and Semantic Memory
+Trigger
+A workflow is paused (for HITL approval or server restart) and must be resumed, or a user reviews a past checkpoint.
+Pre-conditions
+1. At least one prior workflow execution exists with saved checkpoints.
+2. PostgreSQL checkpointer is operational.
+Normal Flow
+1. After every agent node execution, LangGraph automatically persists the full AgentState to the PostgreSQL checkpoint table.
+2. If the server restarts mid-workflow, the system re-loads the last checkpoint and resumes from the saved state.
+3. For HITL-paused workflows: upon admin approval (UC-12), the system retrieves the checkpoint and resumes the DAG execution from the suspended node.
+4. User may navigate to 'Workflow History' and select any prior execution to inspect checkpoint states at each node ('Time Travel' view).
+Alternative Flow
+AF-1: Admin manually triggers a rollback to a specific checkpoint from the workflow history panel.
+Exception Flow
+EF-1: Checkpoint corruption — system logs error, notifies administrator, and marks workflow as failed with a detailed error report.
+Post-conditions
+Workflow state is restored accurately. No conversation context is lost across server restarts or HITL pauses.
+Business Rules
+Checkpoints must be written atomically (ACID transactions). Checkpoint data must be retained for a minimum of 30 days.
+Non-Functional
+Checkpoint write must complete within 200 ms per node. Resume from checkpoint must restore execution within 3 seconds.
+UC-05: Semantic Knowledge Retrieval (RAG)
+Field
+Description
+Use Case ID
+UC-05
+Use Case Name
+Semantic Knowledge Retrieval via RAG
+Actor(s)
+End User, Domain Agent (Internal), PostgreSQL/pgvector (Internal)
+Module Reference
+Module 7 – Contextual Memory and Knowledge Retrieval System
+Trigger
+A domain agent requires policy information or contextual documentation to complete a task accurately.
+Pre-conditions
+1. Internal documentation (PDFs, policy files) has been pre-processed and stored as vector embeddings in PostgreSQL via pgvector.
+2. The embedding pipeline is operational.
+Normal Flow
+1. Agent identifies that the current task requires policy-aware reasoning (e.g., 'What is the approved leave policy?').
+2. Agent formulates a semantic search query.
+3. System performs cosine similarity search against the pgvector embedding store.
+4. Top-k relevant document chunks are retrieved and injected into the LLM context as grounded reference material.
+5. LLM generates a response grounded in the retrieved documentation, not hallucinated.
+6. Agent proceeds with the task using verified policy information.
+Alternative Flow
+AF-1: No relevant documents found — agent proceeds with its parametric knowledge and flags the response as 'Unverified – no policy document found'.
+Exception Flow
+EF-1: pgvector query timeout — system retries once; if failure persists, agent proceeds without RAG augmentation and logs the degradation.
+Post-conditions
+Agent response is grounded in verified internal documentation, reducing hallucination risk for policy-sensitive tasks.
+Business Rules
+Only pre-approved internal documents may be ingested into the knowledge store. Document ingestion must be restricted to the System Administrator role.
+Non-Functional
+Semantic retrieval must complete within 1 second for a corpus of up to 10,000 document chunks.
+UC-06: Human-in-the-Loop (HITL) Approval
+Field
+Description
+Use Case ID
+UC-06
+Use Case Name
+Human-in-the-Loop Critical Action Approval
+Actor(s)
+HITL Approver, Supervisor Agent (Internal), End User
+Module Reference
+Module 8 – AI Governance and Safety Guardrails Layer
+Trigger
+The Supervisor Agent identifies a pending action as high-risk or irreversible (e.g., mass email dispatch, financial transaction, account deletion).
+Pre-conditions
+1. A workflow is actively executing.
+2. A designated HITL Approver account exists with the Approver role.
+3. The guardrail policy has classified the pending action as requiring human approval.
+Normal Flow
+1. Supervisor Agent flags the action as requiring HITL approval before execution.
+2. Workflow is suspended at the approval node; state is checkpointed to PostgreSQL.
+3. System sends a notification to the designated HITL Approver (email or in-app alert) with full action context.
+4. Approver logs into the HITL Approval Interface.
+5. Approver reviews the proposed action, including: agent name, tool to be invoked, full input parameters, and potential impact.
+6. Approver clicks 'Approve' or 'Reject'.
+7a. If Approved: System resumes workflow from checkpoint; action is executed.
+7b. If Rejected: Workflow is terminated; End User is notified with the rejection reason.
+8. Approval decision is recorded in the audit log.
+Alternative Flow
+AF-1 (Timeout): If no approval is received within the configured timeout period (default: 24 hours), the workflow is automatically rejected and the user is notified.
+Exception Flow
+EF-1: Approver account unavailable — system escalates to the System Administrator for approval.
+Post-conditions
+Critical action is either executed with authorisation or rejected with a recorded audit trail. Workflow state is finalised accordingly.
+Business Rules
+No HITL-flagged action may be executed without an explicit approval signal. Approval decisions are immutable once recorded. All HITL events must appear in the audit log.
+Non-Functional
+Notification delivery must occur within 60 seconds of workflow suspension. Approval interface must load within 2 seconds.
+Use Case Diagram:
+Functional Requirements:
+Mockup Based Requirement Analysis
+Mockup M1: Login System
+Feature (derived from UI)
+Functional Requirement (FR-ID: Statement)
+Business Rule
+Email & Password Input
+FR0.1: The system shall allow users to input their registered email address and password to authenticate.
+The email must adhere to standard formatting rules (e.g., name@company.com).
+Password Visibility Toggle
+FR0.2: The system shall allow users to toggle the visibility of their password (mask/unmask) by clicking the eye icon inside the password field.
+Passwords must be masked (hidden) by default.
+Password Recovery Link
+FR0.3: The system shall provide a "Forgot password?" link that redirects the user to the password reset workflow.
+Only registered users can initiate password recovery.
+Sign In Action
+FR0.4: The system shall validate the entered credentials against the database when the "Sign in" button is clicked.
+Accounts shall be locked after 5 consecutive failed login attempts to prevent brute force attacks.
+Google SSO Button
+FR0.5: The system shall allow users to authenticate using their Google account via Single Sign-On.
+Must utilize secure OAuth 2.0 protocols for authentication.
+GitHub SSO Button
+FR0.6: The system shall allow users to authenticate using their GitHub account via Single Sign-On.
+Must utilize secure OAuth 2.0 protocols for authentication.
+Request Access Link
+FR0.7: The system shall provide a "Request access" link for unregistered users to navigate to the onboarding or account creation screen.
+Mockup 2: Main Dashboard
+Feature (derived from UI)
+Functional Requirement (FR-ID: Statement)
+Business Rule
+User Prompt Input
+FR1.1: The system shall provide a text area allowing users to enter natural language tasks for the AI agents to process.
+Input must not be empty and is subject to maximum character limits.
+Execute Task Action
+FR1.2: The system shall trigger the Supervisor Agent to begin task decomposition when the "Execute Task" button is clicked.
+Live Execution Feed
+FR1.3: The system shall display a real-time, timestamped terminal feed of agent actions, system statuses, and semantic handoffs.
+System Status Indicators
+FR1.4: The system shall display the current number of available agents and the active session connection status (e.g., "Connected").
+Mockup M3: Human in the Loop Governance Layer:
+Feature (derived from UI)
+Functional Requirement (FR-ID: Statement)
+Business Rule
+Suspension Details Display
+FR2.1: The system shall display the originating agent, the proposed action, and the specific policy reason for the workflow suspension.
+Risk Level Indicator
+FR2.2: The system shall display a visual risk tag (e.g., "High Risk") based on the proposed action's parameters.
+Financial transactions exceeding $100,000 strictly require explicit administrator approval.
+Approve Workflow Action
+FR2.3: The system shall resume the suspended workflow and execute the action when the "Approve and Continue" button is clicked.
+Only users with 'Admin' roles can authorize critical actions.
+Reject Workflow Action
+FR2.4: The system shall permanently halt the workflow execution when the "Reject and Pause" button is clicked.
+Rejected actions must be logged in the security audit trail.
+Mockup M4 Tool Registry:
+Feature (derived from UI)
+Functional Requirement (FR-ID: Statement)
+Business Rule
+Agent Navigation Menu
+FR3.1: The system shall allow users to navigate between different domain agents (IT, HR, Sales, Marketing) using a sidebar menu.
+Tool Discovery Table
+FR3.2: The system shall display a list of all tools registered to the selected agent via the Model Context Protocol (MCP).
+Agents are strictly sandboxed and cannot access tools outside their registered domain.
+Schema Validation Status
+FR3.3: The system shall display the Pydantic schema validation status (e.g., "Valid", "Needs Review") for every registered tool.
+Tools with a "Needs Review" or invalid status cannot be executed by the orchestration engine.
+Mockup M5:
+Feature (derived from UI)
+Functional Requirement (FR-ID: Statement)
+Business Rule
+Workflow Timeline Visualizer
+FR4.1: The system shall display a visual, chronological timeline of the nodes executed by the LangGraph orchestrator.
+Saved States Selector
+FR4.2: The system shall allow the user to select historical workflow checkpoints from a "Saved States" sidebar list.
+AgentState JSON Viewer
+FR4.3: The system shall display the raw JSON payload of the AgentState object corresponding to the selected checkpoint.
+Copy State Action
+FR4.4: The system shall allow users to copy the displayed JSON state to their clipboard via a "Copy" button.
+Event Response Table:
+Event Name
+Trigger
+Source
+System State (Before)
+Response
+System State (After)
+Exception Handling
+User Authentication Success
+Credentials validated
+Auth Middleware
+Login request pending
+1. Grant access
+2. Generate JWT / OAuth Token
+3. Load dashboard
+User session active
+None
+User Authentication Failure
+Invalid credentials
+Auth Middleware
+Login request pending
+1. Deny access
+2. Log attempt
+3. Increment failure counter
+Login failed
+Lock account after 5 failed attempts; notify user
+Semantic Task Decomposition
+User submits natural language prompt
+Frontend Dashboard
+Workflow uninitialized; AgentState empty
+1. Supervisor LLM analyzes prompt
+2. Decomposes into sub-tasks
+3. Assigns to domain worker
+AgentState populated with pending sub-tasks
+Prompt user for clarification if request is completely ambiguous
+Dynamic Workflow Construction
+Sub-tasks generated by Supervisor
+Supervisor Agent
+Sub-tasks unassigned
+1. Construct execution DAG at runtime
+2. Map tasks to Domain Worker Agents
+Execution graph dynamically built in memory
+Deterministically fail if no registered agent matches the sub-task
+Semantic Handoff Executed
+Supervisor updates state pointer
+LangGraph Orchestrator
+Previous node completed; waiting for next step
+1. Transfer execution control
+2. Pass conversation history
+3. Trigger target agent
+Target worker agent becomes active node
+Re-route to Supervisor if target agent fails to initialize
+Cyclic Review (Self-Correction)
+Worker agent completes task
+Domain Worker Agent
+Sub-task executed
+1. Supervisor evaluates worker output
+2. If quality fails, reject output and command a retry
+Task routed back to worker for re-execution
+Terminate loop and notify user after 3 consecutive failed retries
+MCP Schema Validation Failure
+AI hallucinates invalid tool parameter
+Domain Worker Agent
+Action execution pending
+1. Intercept request via MCP Server
+2. Reject API call
+3. Return error to agent
+Action blocked
+Trigger self-correction retry loop back to the LLM
+Secure Tool Execution
+Validated tool request received
+MCP Server
+Tool execution pending
+1. Middleware (Composio/n8n) injects OAuth tokens
+2. Execute API call
+3. Return data to agent
+Action completed, response logged
+Log API timeouts/failures and report back to Supervisor
+Node Execution Completed
+Agent finishes assigned sub-task
+LangGraph Engine
+State modified in memory
+1. Trigger PostgreSQL checkpointer
+2. Save graph state snapshot
+Checkpoint saved persistently
+Retry database write if connection fails
+Semantic Knowledge Retrieval
+Agent queries internal policy
+Domain Worker Agent
+Agent lacks context
+1. Query pgvector database
+2. Retrieve relevant chunks
+3. Inject into prompt
+Agent context updated
+Return empty context warning if no documents match
+Guardrail Suspension Triggered
+Middleware detects critical/restricted action
+AI Governance Layer
+Execution pending
+1. Suspend workflow execution
+2. Save Time Travel checkpoint
+3. Flag for human review
+Workflow suspended
+Maintain state indefinitely until human admin resolves
+Derived Fucntioanl Requirements:
+Event
+Functional Requirement (FR-ID: Statement)
+Business Rule
+User Authentication Success
+FR9.1: The system shall grant access to a user and generate a secure session token (JWT/OAuth) upon successful authentication.
+Account shall be locked after 5 consecutive failed attempts.
+User Authentication Failure
+FR9.2: The system shall deny access, increment the failure counter, and record the unsuccessful login attempt.
+User shall be notified after repeated authentication failures.
+Semantic Task Decomposition
+FR10.1: The system shall dynamically decompose natural language prompts into actionable sub-tasks using the Supervisor LLM.
+If the request is completely ambiguous, the system must prompt the user for clarification before proceeding.
+Dynamic Workflow Construction
+FR10.2: The system shall dynamically construct an execution graph (DAG) at runtime and map sub-tasks to available Domain Worker Agents.
+The system shall deterministically fail if no registered agent matches the sub-task.
+Semantic Handoff Executed
+FR10.3: The system shall seamlessly transfer execution control and conversation context to the target worker agent.
+The system must re-route control back to the Supervisor if the target agent fails to initialize.
+Cyclic Review (Self-Correction)
+FR10.4: The system shall evaluate a worker agent's output and command a retry if the quality check fails.
+The system shall terminate the loop and notify the user after 3 consecutive failed retries to prevent infinite cycles.
+MCP Schema Validation Failure
+FR11.1: The system shall intercept and reject any tool execution request that does not match the strict Pydantic schema defined in the MCP server.
+Schema validation failures must trigger a self-correction loop back to the LLM.
+Secure Tool Execution
+FR11.2: The system shall execute external API calls by securely injecting OAuth tokens via middleware (Composio/n8n).
+Raw API keys must never be exposed to the LLM reasoning engine or the client side.
+Node Execution Completed
+FR12.1: The system shall save a snapshot of the LangGraph state to PostgreSQL after every node execution.
+Persistent checkpointing must enable workflow resumption without loss of context.
+Semantic Knowledge Retrieval
+FR12.2: The system shall query the pgvector database and inject retrieved policy chunks into the agent's prompt.
+Agents must ground decisions in retrieved internal documents rather than hallucinating policies.
+Guardrail Suspension Triggered
+FR12.3: The system shall suspend workflow execution and flag the action for human review when a critical or restricted action is detected.
+Execution must remain paused indefinitely until explicit human admin approval is received.
+Non-Functional Requirements:
+Reliability
+REL-1: The orchestration system shall have a Mean Time Between Failures (MTBF) of at least 500 hours during continuous agent execution. Failure is defined as the orchestrator crashing, stalling, or losing conversation state. Consequences: Halting of ongoing autonomous workflows. Protection & Detection: The system protects against data loss via transactional state checkpointing and detects failures via continuous execution monitoring. Correction: The system automatically rolls back and resumes execution from the last saved checkpoint .
+REL-2: The semantic execution layer shall have an MTBF of 300 hours regarding LLM execution failures. Failure is defined as the agent generating an invalid tool parameter schema. Consequences: The specific API action is blocked . Correction: The system employs an automated self-correction loop to intercept the error and force the agent to retry with corrected parameters before alerting a human.
+Usability
+USE-1: The system shall allow an administrator to review, evaluate, and explicitly approve or reject a suspended Human-in-the-Loop (HITL) action with a maximum of two interactions (clicks) from the governance dashboard .
+USE-2: The system shall allow a developer to navigate the Time Travel slider and successfully resume a past workflow state within a maximum of three interactions.
+USE-3: To ensure ease of use and error avoidance, the main prompt interface shall immediately display context-aware error messages if an unstructured request cannot be mapped to any existing Domain Agent, enabling the user to recover and rephrase without consulting external documentation.
+Performance
+PER-1: 95% of semantic policy queries processed by the RAG Knowledge Retrieval System shall complete and return relevant chunks to the agent within 4 seconds from the time the query is initiated .
+PER-2: 90% of initial workflow decomposition and routing tasks performed by the Supervisor Agent shall be completed within 5 seconds of the user submitting the prompt over a standard broadband connection.
+PER-3: The Live Execution Feed shall update and render agent status changes completely within 1.5 seconds of the backend event occurring to guarantee real-time workflow observability.
+Security
+SEC-1: The system shall protect sensitive enterprise data and external API access such that it would require an expert-level attacker utilizing automated exploitation tools a minimum of 72 hours of continuous effort to bypass the middleware execution gateway.
+SEC-2: The system's input guardrails shall withstand adversarial prompt injection (jailbreak) attempts by an advanced user for at least 48 hours of sustained interaction without exposing core system instructions or bypassing closed-sandbox constraints.
+SEC-3: Administrative functions (such as the Agent Registry and HITL approvals) shall be protected such that privilege escalation from a standard user to an administrative role would require an effort equivalent to exploiting a zero-day vulnerability.
+External Interface Requirements
+User Interfaces Requirements
+The user interface for the Automa system shall be a modern, responsive web application designed for enterprise administrators and developers. The logical characteristics include:
+UI-1 (Responsive Design): The application interface shall be optimized for standard desktop resolutions (1920x1080) and scale appropriately down to tablet resolutions (1024x768). Mobile viewing is not a primary target for the orchestration dashboard.
+UI-2 (Design System & Styling): The UI shall utilize a consistent utility-first CSS framework (e.g., Tailwind CSS) featuring a clean, enterprise SaaS aesthetic. Standard sans-serif fonts (e.g., Inter or Roboto) and a consistent icon library (e.g., Lucide Icons) shall be used globally.
+UI-3 (Persistent Navigation): A standard navigation sidebar shall be present on the left side of all main screens (Dashboard, HITL Governance, Agent Registry, State Checkpointing) to allow rapid context switching.
+UI-4 (Color Coding Standards): The system shall employ strict color-coding for status indicators: Green for successful execution/approval, Red for policy violations/rejections, Yellow for pending Human-in-the-Loop (HITL) suspensions, and Dark Theme (high contrast) for the live execution terminal .
+UI-5 (Accessibility): The interface shall support basic WCAG 2.1 AA accessibility standards, including proper ARIA labels on all interactive form fields, buttons, and state-checkpoint sliders for visually impaired users utilizing screen readers.
+Software Interfaces
+The Automa orchestration engine relies heavily on external software components and databases. The connections include:
+SI-1: Large Language Model (LLM) API
+SI-1.1: The orchestration backend shall transmit system prompts, user inputs, and retrieved RAG context to the Gemini API securely.
+SI-1.2: The system shall parse structured JSON responses returned by the Gemini API to execute semantic routing and task decomposition.
+SI-2: Database Management System
+SI-2.1: The LangGraph execution engine shall interface programmatically with a PostgreSQL database.
+SI-2.2: The system shall utilize the pgvector extension within PostgreSQL to store and query high-dimensional embeddings for the Semantic Knowledge Retrieval pipeline .
+SI-3: External Tool Middleware (Composio / n8n)
+SI-3.1: The backend shall transmit authorized execution commands via RESTful APIs to the Composio or n8n middleware.
+SI-3.2: The middleware shall return the exact API response payload back to the orchestrator to update the AgentState.
+Hardware Interfaces
+Automa is a cloud-based software platform and does not directly interact with custom physical hardware or IoT devices.
+HI-1 (Cloud Infrastructure): The backend Python/Node.js servers and PostgreSQL database shall interface with standard x86_64 cloud virtual machine hardware (e.g., AWS EC2, Azure VM, or equivalent local servers).
+HI-2 (Memory Allocation): The system requires a host hardware environment with a minimum of 16GB of RAM to efficiently manage the continuous memory overhead of the LangGraph state compilation and vector database querying without bottlenecking
+Communications Interfaces
+The system shall utilize the following communication standards and network protocols to ensure secure and real-time operations:
+CI-1 (Client-Server Communication): All data transmitted between the React/Next.js frontend client and the backend server shall be encrypted using HTTPS (TLS 1.2 or higher) over standard RESTful API endpoints.
+CI-2 (Real-Time Terminal Feed): The system shall utilize WebSockets (WS/WSS) or Server-Sent Events (SSE) to stream continuous, low-latency execution logs from the LangGraph backend directly to the frontend Live Execution Feed.
+CI-3 (Agent Tool Discovery): The LangGraph Supervisor and Worker Agents shall communicate with the external tool registry strictly utilizing the Model Context Protocol (MCP) formatted as JSON-RPC 2.0 messages over standard HTTP transports .
+CI-4 (Authentication Protocols): The system shall utilize OAuth 2.0 communication protocols to handle secure Single Sign-On (SSO) requests with third-party identity providers (Google and GitHub)
+Plagiarism Report
