@@ -1,0 +1,93 @@
+version: 1
+description: "Thirty golden routing prompts for the Phase 1 Supervisor planner."
+cases:
+  - id: G01
+    prompt: "Create a Jira issue for the broken login endpoint and label it high priority."
+    expected_agent: it_agent
+  - id: G02
+    prompt: "Open a GitHub issue in our backend repo for the failing test and tag the on-call engineer."
+    expected_agent: it_agent
+  - id: G03
+    prompt: "Research the latest SDK release notes and summarize the breaking changes."
+    expected_agent: it_agent
+  - id: G04
+    prompt: "File a Notion bug report for the checkout crash with steps to reproduce."
+    expected_agent: it_agent
+  - id: G05
+    prompt: "Add a Jira ticket to refactor the authentication service and link the related GitHub pull request."
+    expected_agent: it_agent
+  - id: G06
+    prompt: "Draft an email to the team about the updated holiday policy."
+    expected_agent: hr_agent
+  - id: G07
+    prompt: "Find the employee handbook in Google Drive and summarize the leave policy."
+    expected_agent: hr_agent
+  - id: G08
+    prompt: "Create a Google Doc outlining onboarding tasks for the new hire."
+    expected_agent: hr_agent
+  - id: G09
+    prompt: "Send a Microsoft Teams reminder about the benefits enrollment deadline."
+    expected_agent: hr_agent
+  - id: G10
+    prompt: "Add a Notion page with the agenda for Friday's all-hands meeting."
+    expected_agent: hr_agent
+  - id: G11
+    prompt: "Draft a LinkedIn post announcing our new product feature."
+    expected_agent: sales_agent
+  - id: G12
+    prompt: "Post a Slack message to the sales channel with this week's demo recap."
+    expected_agent: sales_agent
+  - id: G13
+    prompt: "Send an email to the prospect list with the updated pricing sheet."
+    expected_agent: sales_agent
+  - id: G14
+    prompt: "Create a WhatsApp broadcast reminding customers about the webinar."
+    expected_agent: sales_agent
+  - id: G15
+    prompt: "Design a Canva graphic for the upcoming campaign and share the link."
+    expected_agent: sales_agent
+  - id: G16
+    prompt: "Create a HubSpot contact for the lead who emailed us and add a note."
+    expected_agent: crm_agent
+  - id: G17
+    prompt: "Update the Salesforce opportunity stage to Negotiation for Acme."
+    expected_agent: crm_agent
+  - id: G18
+    prompt: "Add the new leads from this spreadsheet to HubSpot."
+    expected_agent: crm_agent
+  - id: G19
+    prompt: "Log a WhatsApp follow-up reminder for the deal owner in HubSpot."
+    expected_agent: crm_agent
+  - id: G20
+    prompt: "Create a Google Sheets row for the new deal and link it to the CRM record."
+    expected_agent: crm_agent
+  - id: G21
+    prompt: "Search our Notion knowledge base for the incident response policy and summarize the escalation steps."
+    expected_agent: knowledge_agent
+  - id: G22
+    prompt: "What does the company policy say about remote work? Check the internal docs."
+    expected_agent: knowledge_agent
+  - id: G23
+    prompt: "Find the Q3 financial report in Google Drive and extract the revenue number."
+    expected_agent: knowledge_agent
+  - id: G24
+    prompt: "Look up the latest internal guidance on data retention and quote the relevant section."
+    expected_agent: knowledge_agent
+  - id: G25
+    prompt: "Research the competitor pricing page and compare it with our internal pricing document."
+    expected_agent: knowledge_agent
+  - id: G26
+    prompt: "Calculate 15 percent of 2480 and format the result as currency."
+    expected_agent: utility_agent
+  - id: G27
+    prompt: "Convert 72 degrees Fahrenheit to Celsius."
+    expected_agent: utility_agent
+  - id: G28
+    prompt: "Format this list of names as a comma-separated string."
+    expected_agent: utility_agent
+  - id: G29
+    prompt: "Compute the average of these numbers: 4, 8, 15, 16, 23, 42."
+    expected_agent: utility_agent
+  - id: G30
+    prompt: "Round 19.995 to two decimal places."
+    expected_agent: utility_agent

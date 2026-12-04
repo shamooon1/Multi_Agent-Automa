@@ -3,13 +3,16 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 
 const eslintConfig = defineConfig([
   ...nextVitals,
-  // Override default ignores of eslint-config-next.
   globalIgnores([
-    // Default ignores of eslint-config-next:
+    // Default ignores of eslint-config-next.
     ".next/**",
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Python / local tooling directories (contain vendored JS).
+    "backend/**",
+    ".venv/**",
+    "node_modules/**",
   ]),
 ]);
 

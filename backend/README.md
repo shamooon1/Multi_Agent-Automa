@@ -1,51 +1,68 @@
-# Automa Django Backend
+# Backend
 
-This is the Django backend for the Automa project, including a complete authentication module.
+Django REST API and the LangGraph orchestration engine for Automa.
 
-## Features
-- Custom User Model (Email-based authentication)
-- JWT Authentication (using `djangorestframework-simplejwt`)
-- User Registration (Signup)
-- Email Verification (Using JWT tokens)
-- Login
-- Password Reset (Forgot Password) module
+## Responsibilities
 
-## Setup Instructions
+- Email-based authentication with JWT access/refresh tokens.
+- Email verification and password reset flows.
+- Orchestration endpoint that runs the supervisor–worker graph.
+- MCP-style tool registry with dry-run execution and Composio status sync.
 
-Since you may not have Python installed or in your system PATH, please ensure Python 3.x is installed from [python.org](https://www.python.org/downloads/) or the Microsoft Store.
+## Layout
 
-1. **Create a virtual environment:**
+```text
+backend/
+├── authentication/        # User model, serializers, auth views
+├── core/                  # Settings, URLs, orchestration views, tool registry
+├── tests/test_pipeline.py # Offline LangGraph pipeline test
+├── orchestrator.py        # Supervisor–worker StateGraph
+├── manage.py
+└── requirements.txt
+```
+
+## Setup
+
+Run these commands from the `backend/` directory:
+
 ```bash
 python -m venv venv
-```
 
-2. **Activate the virtual environment:**
-- On Windows: `.\venv\Scripts\activate`
-- On macOS/Linux: `source venv/bin/activate`
+# Windows
+.\venv\Scripts\activate
+# macOS / Linux
+source venv/bin/activate
 
-3. **Install dependencies:**
-```bash
 pip install -r requirements.txt
-```
-
-4. **Run migrations:**
-```bash
-python manage.py makemigrations authentication
 python manage.py migrate
-```
-
-5. **Run the server:**
-```bash
 python manage.py runserver
 ```
 
-## API Endpoints
+The API listens on `http://127.0.0.1:8000`. Configuration is read from the repository-root
+`.env` file (see `.env.example`).
 
-- `POST /api/auth/register/` - Register a new user
-- `POST /api/auth/login/` - Login and get JWT tokens
-- `GET /api/auth/email-verify/?token=<token>` - Verify email
-- `POST /api/auth/request-reset-email/` - Request a password reset email
-- `GET /api/auth/password-reset/<uidb64>/<token>/` - Verify password reset token
-- `PATCH /api/auth/password-reset-complete/` - Set new password
-- `POST /api/auth/token/refresh/` - Refresh JWT token
-- `GET /api/auth/profile/` - Get user profile (requires authentication)
+## Endpoints
+
+| Method | Endpoint | Description |
+| :--- | :--- | :--- |
+| `POST` | `/api/auth/register/` | Register a user |
+| `POST` | `/api/auth/login/` | Log in and obtain JWT tokens |
+| `GET` | `/api/auth/email-verify/?token=…` | Verify an email address |
+| `POST` | `/api/auth/token/refresh/` | Refresh an access token |
+| `POST` | `/api/auth/request-reset-email/` | Request a password reset |
+| `GET` | `/api/auth/password-reset/<uidb64>/<token>/` | Validate a reset token |
+| `PATCH` | `/api/auth/password-reset-complete/` | Set a new password |
+| `GET` | `/api/auth/profile/` | Authenticated user profile |
+| `POST` | `/api/auth/social-login/` | Exchange an OAuth token for JWTs |
+| `POST` | `/api/orchestrate/` | Run the orchestration graph |
+| `GET` | `/api/tools/` | List registered tools |
+| `POST` | `/api/tools/test/` | Dry-run a tool |
+| `POST` | `/api/tools/sync/` | Sync Composio status |
+
+## Testing
+
+```bash
+python tests/test_pipeline.py
+```
+
+The pipeline test is self-contained and does not require live API keys.

@@ -6,12 +6,14 @@ import { useSession, signOut } from "next-auth/react";
 import {
   LayoutDashboard,
   Bot,
+  Boxes,
   GitMerge,
   BarChart2,
   ShieldAlert,
   Settings,
   Bell,
-  LogOut
+  LogOut,
+  Wrench
 } from "lucide-react";
 
 export default function DashboardLayout({ children }) {
@@ -21,6 +23,8 @@ export default function DashboardLayout({ children }) {
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Agents", href: "/dashboard/agents", icon: Bot },
+    { name: "Toolkits", href: "/dashboard/toolkits", icon: Wrench },
+    { name: "Tool Registry", href: "/dashboard/tools", icon: Boxes },
     { name: "Workflows", href: "/dashboard/workflows", icon: GitMerge },
     { name: "Analytics", href: "/dashboard/analytics", icon: BarChart2 },
     { name: "Governance", href: "/dashboard/governance", icon: ShieldAlert },

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Eye, EyeOff, ArrowRight, Mail } from "lucide-react";
+import { Eye, EyeOff, ArrowRight } from "lucide-react";
 import { signIn } from "next-auth/react";
 
 export default function LoginPage() {
@@ -145,7 +145,7 @@ export default function LoginPage() {
         </div>
 
         <div className="mt-8 text-center text-[13px] text-gray-500">
-          Don't have an account?{" "}
+          Don&apos;t have an account?{" "}
           <Link href="#" className="text-gray-300 hover:text-white transition-all underline underline-offset-4 decoration-white/30 hover:decoration-white">
             Sign up
           </Link>
