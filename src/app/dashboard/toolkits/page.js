@@ -84,6 +84,9 @@ export default function ToolkitsPage() {
   const [connectionError, setConnectionError] = useState("");
   const [syncing, setSyncing] = useState(false);
   const [syncResults, setSyncResults] = useState([]);
+  const [connectingSlug, setConnectingSlug] = useState("");
+  const [syncProgress, setSyncProgress] = useState(null);
+  const [connectNotice, setConnectNotice] = useState(null);
 
   const load = useCallback(async () => {
     const [toolkitResult, connectionResult] = await Promise.allSettled([
@@ -157,6 +160,76 @@ export default function ToolkitsPage() {
     };
   }, []);
 
+  useEffect(() => {
+    // Composio sends the user back here after sign-in:
+    // /dashboard/toolkits?connected=<slug>&status=success|failed
+    const params = new URLSearchParams(window.location.search);
+    const slug = params.get("connected");
+    if (!slug) return;
+    const status = (params.get("status") || "").toLowerCase();
+    const failed = status && status !== "success" && status !== "active";
+    window.history.replaceState(null, "", window.location.pathname);
+    const timer = window.setTimeout(() => {
+      setConnectNotice({
+        ok: !failed,
+        text: failed
+          ? `Connecting ${slug} did not finish (${status}). Try again.`
+          : `${slug} connected. You can use it in workflows now.`,
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  async function connectToolkit(slug) {
+    setConnectingSlug(slug);
+    setConnectNotice(null);
+    try {
+      const data = await engineRequest("/connections/authorize/", {
+        method: "POST",
+        body: { toolkit_slug: slug },
+      });
+      if (data?.status === "no_auth") {
+        setConnectNotice({
+          ok: true,
+          text: `${slug} doesn't need a connection. Its tools work without signing in.`,
+        });
+        setConnectingSlug("");
+        return;
+      }
+      if (!data?.redirect_url) throw new Error("No sign-in link was returned.");
+      window.location.assign(data.redirect_url);
+    } catch (connectError) {
+      setConnectNotice({
+        ok: false,
+        text: connectError.message || `Could not start the ${slug} connection.`,
+      });
+      setConnectingSlug("");
+    }
+  }
+
+  async function disconnectToolkit(slug) {
+    if (!window.confirm(`Disconnect ${slug}? Workflows using it will stop working until you reconnect.`)) {
+      return;
+    }
+    setConnectingSlug(slug);
+    setConnectNotice(null);
+    try {
+      await engineRequest("/connections/disconnect/", {
+        method: "POST",
+        body: { toolkit_slug: slug },
+      });
+      setConnectNotice({ ok: true, text: `${slug} disconnected.` });
+      await load();
+    } catch (disconnectError) {
+      setConnectNotice({
+        ok: false,
+        text: disconnectError.message || `Could not disconnect ${slug}.`,
+      });
+    } finally {
+      setConnectingSlug("");
+    }
+  }
+
   function refreshCatalog() {
     setLoading(true);
     setError("");
@@ -228,6 +301,70 @@ export default function ToolkitsPage() {
     } catch (syncError) {
       setError(syncError.message || "Toolkit sync request failed.");
     } finally {
+      setSyncing(false);
+    }
+  }
+
+  async function syncAll() {
+    // Every enabled toolkit, in small batches so each request stays short
+    // and the page can show progress.
+    const slugs = toolkits
+      .filter((toolkit) => toolkit.is_enabled !== false)
+      .map((toolkit) => toolkit.slug);
+    if (slugs.length === 0) return;
+    const BATCH = 4;
+    setSyncing(true);
+    setError("");
+    setSyncResults([]);
+    setConnectNotice(null);
+    const collected = [];
+    try {
+      for (let start = 0; start < slugs.length; start += BATCH) {
+        const batch = slugs.slice(start, start + BATCH);
+        setSyncProgress({ done: start, total: slugs.length, current: batch.join(", ") });
+        try {
+          const data = await engineRequest("/toolkits/sync/", {
+            method: "POST",
+            body: { toolkit_slugs: batch },
+          });
+          if (Array.isArray(data?.results)) collected.push(...data.results);
+        } catch (batchError) {
+          for (const slug of batch) {
+            collected.push({
+              slug,
+              status: "failed",
+              message: batchError.message || "Sync request failed.",
+            });
+          }
+        }
+        setSyncResults([...collected]);
+      }
+      setSyncProgress({ done: slugs.length, total: slugs.length, current: "Enabling tools for agents" });
+      let granted = 0;
+      let clashes = [];
+      try {
+        const grant = await engineRequest("/toolkits/auto-grant/", { method: "POST" });
+        granted = Number(grant?.granted || 0);
+        clashes = Object.entries(grant?.clashes || {}).map(
+          ([slug, agents]) => `${slug} (${agents.join(", ")})`,
+        );
+      } catch (grantError) {
+        setError(grantError.message || "Tools synced, but enabling them for agents failed.");
+      }
+      const ok = collected.filter((result) => result.status !== "failed").length;
+      setConnectNotice({
+        ok: ok > 0,
+        text:
+          `Synced ${ok} of ${slugs.length} toolkits` +
+          (granted ? `; enabled ${granted} safe tools for agents.` : ".") +
+          (ok < slugs.length ? " Failed ones are listed below." : "") +
+          (clashes.length
+            ? ` Apps shared by custom agents: ${clashes.join("; ")}.`
+            : " Every app now belongs to exactly one agent."),
+      });
+      await load();
+    } finally {
+      setSyncProgress(null);
       setSyncing(false);
     }
   }
@@ -314,6 +451,22 @@ export default function ToolkitsPage() {
               )}
               Sync selected
             </button>
+
+            <button
+              type="button"
+              onClick={syncAll}
+              disabled={syncing || toolkits.length === 0}
+              className="flex items-center gap-2 border border-white/[0.12] text-white hover:bg-white/[0.06] disabled:opacity-40 px-3.5 py-2 rounded-lg text-[12px] font-semibold transition-colors"
+            >
+              {syncProgress ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              {syncProgress
+                ? `Syncing ${Math.min(syncProgress.done, syncProgress.total)}/${syncProgress.total}`
+                : "Sync all"}
+            </button>
           </div>
 
           {error && (
@@ -333,6 +486,40 @@ export default function ToolkitsPage() {
                 <p className="font-medium">Connection status unavailable</p>
                 <p className="mt-1 text-amber-300/80">{connectionError}</p>
               </div>
+            </div>
+          )}
+
+          {syncProgress && (
+            <div className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-4 text-[12px] text-gray-300">
+              <div className="mb-2 flex justify-between">
+                <span>Syncing all toolkits… {syncProgress.current}</span>
+                <span className="text-gray-500">
+                  {syncProgress.done}/{syncProgress.total}
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                <div
+                  className="h-full rounded-full bg-white transition-all"
+                  style={{ width: `${Math.round((syncProgress.done / syncProgress.total) * 100)}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {connectNotice && (
+            <div
+              className={`flex items-center gap-2 rounded-xl border p-4 text-[13px] ${
+                connectNotice.ok
+                  ? "border-emerald-500/20 bg-emerald-500/[0.05] text-emerald-200"
+                  : "border-rose-500/20 bg-rose-500/[0.05] text-rose-200"
+              }`}
+            >
+              {connectNotice.ok ? (
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              ) : (
+                <XCircle className="w-4 h-4 text-rose-400" />
+              )}
+              <span>{connectNotice.text}</span>
             </div>
           )}
 
@@ -365,7 +552,7 @@ export default function ToolkitsPage() {
                       <span className="font-mono text-rose-300">{result.slug}</span>
                       <span className="text-rose-300/70">
                         {" — "}
-                        {result.error || "Sync failed without an error message."}
+                        {result.message || result.error || "Sync failed without an error message."}
                       </span>
                     </div>
                   ))}
@@ -487,6 +674,31 @@ export default function ToolkitsPage() {
                           <ConnectionIcon className="w-3.5 h-3.5 mt-0.5 shrink-0" />
                           <span>{connection.label}</span>
                         </div>
+
+                        {connections[toolkit.slug]?.connected ? (
+                          <button
+                            type="button"
+                            onClick={() => disconnectToolkit(toolkit.slug)}
+                            disabled={connectingSlug !== ""}
+                            className="mt-2 w-full rounded-lg border border-white/[0.08] bg-transparent px-3 py-1.5 text-[11px] text-gray-400 transition-colors hover:border-rose-500/30 hover:text-rose-300 disabled:opacity-50"
+                          >
+                            {connectingSlug === toolkit.slug ? "Disconnecting…" : "Disconnect"}
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => connectToolkit(toolkit.slug)}
+                            disabled={connectingSlug !== ""}
+                            className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-[12px] font-medium text-black transition-colors hover:bg-gray-200 disabled:opacity-50"
+                          >
+                            {connectingSlug === toolkit.slug ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <PlugZap className="w-3.5 h-3.5" />
+                            )}
+                            {connectingSlug === toolkit.slug ? "Opening sign-in…" : `Connect ${toolkit.name}`}
+                          </button>
+                        )}
 
                         <p className="mt-3 flex items-center gap-1.5 text-[10px] text-gray-600">
                           <Clock3 className="w-3 h-3" />

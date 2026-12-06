@@ -133,13 +133,27 @@ def _default_llm_factory() -> Any:
     return build_structured_llm()
 
 
+BROWSER_AGENT_ID = "browser_agent"
+
+
+def run_step_with_routing(**kwargs: Any) -> StepResult:
+    """Send browser_agent steps to the browsing agent, the rest to the worker."""
+
+    step = kwargs.get("step")
+    if step is not None and step.agent_id == BROWSER_AGENT_ID:
+        from engine.browser.runner import run_browser_step
+
+        return run_browser_step(**kwargs)
+    return run_worker_step(**kwargs)
+
+
 class PlanRunService:
     """Create asynchronous sequential plan runs and expose their state."""
 
     def __init__(
         self,
         *,
-        worker_runner: Callable[..., StepResult] = run_worker_step,
+        worker_runner: Callable[..., StepResult] = run_step_with_routing,
         gateway_factory: Callable[[], ToolGatewayProtocol] = _default_gateway_factory,
         llm_factory: Callable[[], Any] = _default_llm_factory,
         profile_loader: Callable[[str], AgentProfile] = load_agent_profile,

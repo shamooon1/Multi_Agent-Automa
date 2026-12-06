@@ -33,6 +33,9 @@ class AgentDescriptor(BaseModel):
     agent_id: str = Field(min_length=1)
     name: str = Field(min_length=1)
     description: str = Field(min_length=1)
+    # Slugs of the apps (Composio toolkits) this agent may use, e.g.
+    # ["github", "jira"]. Empty means the agent works without app tools.
+    toolkits: List[str] = Field(default_factory=list)
 
 
 class PlanStep(BaseModel):
@@ -114,3 +117,5 @@ class PlanningResult(BaseModel):
     plan: Optional[Plan] = None
     attempts: int = 0
     errors: List[str] = Field(default_factory=list)
+    # Human-readable notes about automatic fixes, e.g. rerouted steps.
+    notes: List[str] = Field(default_factory=list)

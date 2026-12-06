@@ -160,6 +160,19 @@ class ToolkitListView(APIView):
         )
 
 
+class ToolkitAutoGrantView(APIView):
+    """POST /api/engine/toolkits/auto-grant/ — grant safe tools for synced toolkits."""
+
+    authentication_classes = [InternalEngineAuthentication]
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request: Any) -> Response:
+        from engine.services.agent_registry import rebuild_registry
+
+        # Rebuilds the single-owner registry: links, grants and clean-up.
+        return Response(rebuild_registry())
+
+
 class ToolkitSyncView(APIView):
     """POST /api/engine/toolkits/sync/ — refresh selected toolkits."""
 
@@ -499,6 +512,11 @@ class ToolSelectionView(APIView):
 
 urlpatterns = [
     path("toolkits/", ToolkitListView.as_view(), name="engine-toolkits-list"),
+    path(
+        "toolkits/auto-grant/",
+        ToolkitAutoGrantView.as_view(),
+        name="engine-toolkits-auto-grant",
+    ),
     path(
         "toolkits/sync/",
         ToolkitSyncView.as_view(),

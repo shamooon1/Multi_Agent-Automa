@@ -241,3 +241,80 @@ def get_connection_status(
         )
 
     return [statuses[slug] for slug in order]
+
+
+# --- Hosted connect flow (in-app OAuth via Composio) -----------------------
+
+import os
+from urllib.parse import quote, urlparse
+
+from engine.gateway.client import ConnectionNotNeeded
+from engine.gateway.exceptions import GatewayError
+
+
+class ConnectionFlowError(ValueError):
+    """A connect/disconnect request that cannot be started."""
+
+
+def app_base_url() -> str:
+    raw = (
+        os.getenv("APP_BASE_URL")
+        or os.getenv("NEXTAUTH_URL")
+        or "http://localhost:3000"
+    ).strip().rstrip("/")
+    parsed = urlparse(raw)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise ConnectionFlowError("APP_BASE_URL/NEXTAUTH_URL must be an http(s) URL")
+    return raw
+
+
+def _require_toolkit(toolkit_slug: object) -> str:
+    if not isinstance(toolkit_slug, str) or not toolkit_slug.strip():
+        raise ConnectionFlowError("toolkit_slug is required")
+    slug = toolkit_slug.strip().lower()
+    if not Toolkit.objects.filter(slug=slug).exists():
+        raise ConnectionFlowError(f"unknown toolkit: {slug}")
+    return slug
+
+
+def start_connection(user_id: str, toolkit_slug: object, gateway=None) -> dict:
+    """Return a Composio-hosted sign-in URL that comes back to the dashboard."""
+
+    slug = _require_toolkit(toolkit_slug)
+    callback_url = f"{app_base_url()}/dashboard/toolkits?connected={quote(slug)}"
+    gateway = gateway or ComposioToolGateway()
+    try:
+        result = gateway.initiate_connection(user_id, slug, callback_url)
+    except ConnectionNotNeeded:
+        return {
+            "toolkit_slug": slug,
+            "redirect_url": None,
+            "connection_request_id": "",
+            "status": "no_auth",
+        }
+    except GatewayError as exc:
+        raise ConnectionFlowError(
+            f"Composio could not start the {slug} connection: {exc}"
+        ) from exc
+    if not result.get("redirect_url"):
+        raise ConnectionFlowError(
+            f"{slug} does not use a sign-in page; configure it in Composio."
+        )
+    return {"toolkit_slug": slug, **result}
+
+
+def disconnect(user_id: str, toolkit_slug: object, gateway=None) -> dict:
+    """Remove this user's connected accounts for one toolkit."""
+
+    slug = _require_toolkit(toolkit_slug)
+    gateway = gateway or ComposioToolGateway()
+    try:
+        accounts = gateway.list_connected_accounts(user_id, [slug])
+        removed = []
+        for account in accounts:
+            if account.toolkit_slug == slug:
+                gateway.delete_connected_account(user_id, account.id)
+                removed.append(account.id)
+    except GatewayError as exc:
+        raise ConnectionFlowError(f"Composio could not disconnect {slug}: {exc}") from exc
+    return {"toolkit_slug": slug, "removed": len(removed)}

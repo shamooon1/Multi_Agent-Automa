@@ -7,7 +7,8 @@ import { ENGINE_ORCHESTRATION_ENABLED } from "@/lib/orchestrationMode.mjs";
 import {
   Send, Bot, User, Users, CheckCircle2, CircleDashed, Loader2,
   Code, Terminal, Cpu, Layers, GitBranch, Mail, TrendingUp,
-  ShieldCheck, AlertTriangle, XCircle, RotateCcw, Wrench, PlugZap
+  ShieldCheck, AlertTriangle, XCircle, RotateCcw, Wrench, PlugZap,
+  ListChecks, Sparkles, FolderOpen, CreditCard, Headphones, Phone
 } from "lucide-react";
 
 // --- Agent display config ---
@@ -19,6 +20,12 @@ const AGENT_META = {
   marketing_agent: { label: "Marketing",       icon: TrendingUp,color: "text-pink-400",   bg: "bg-pink-500/10",   border: "border-pink-500/25" },
   research_agent:  { label: "Research",        icon: Layers,    color: "text-cyan-400",   bg: "bg-cyan-500/10",   border: "border-cyan-500/25" },
   security_ops_agent: { label: "Security Ops", icon: ShieldCheck,color:"text-orange-400",bg: "bg-orange-500/10", border: "border-orange-500/25" },
+  productivity_agent: { label: "Productivity",   icon: ListChecks, color: "text-lime-400",   bg: "bg-lime-500/10",   border: "border-lime-500/25" },
+  ai_agent:        { label: "AI Models",          icon: Sparkles,   color: "text-fuchsia-400",bg: "bg-fuchsia-500/10",border: "border-fuchsia-500/25" },
+  content_agent:   { label: "Content & Files",    icon: FolderOpen, color: "text-yellow-400", bg: "bg-yellow-500/10", border: "border-yellow-500/25" },
+  commerce_agent:  { label: "Commerce & Payments",icon: CreditCard, color: "text-teal-400",   bg: "bg-teal-500/10",   border: "border-teal-500/25" },
+  support_agent:   { label: "Customer Support",   icon: Headphones, color: "text-rose-300",   bg: "bg-rose-400/10",   border: "border-rose-400/25" },
+  communication_agent: { label: "Communication", icon: Phone, color: "text-teal-300", bg: "bg-teal-400/10", border: "border-teal-400/25" },
   supervisor:  { label: "Supervisor",          icon: ShieldCheck,color:"text-indigo-400", bg: "bg-indigo-500/10", border: "border-indigo-500/25" },
   clarification:{ label: "Clarification",     icon: AlertTriangle,color:"text-rose-400", bg: "bg-rose-500/10",   border: "border-rose-500/25" },
 };
@@ -31,6 +38,12 @@ const PREVIEW_AGENT_IDS = [
   "hr_agent",
   "research_agent",
   "security_ops_agent",
+  "productivity_agent",
+  "ai_agent",
+  "content_agent",
+  "commerce_agent",
+  "support_agent",
+  "communication_agent",
 ];
 
 function sleep(ms) {

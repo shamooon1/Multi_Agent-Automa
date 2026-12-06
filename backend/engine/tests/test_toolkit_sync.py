@@ -101,11 +101,25 @@ class ToolkitSyncTests(TestCase):
         result = service.sync_toolkit("github")
 
         self.assertEqual(result["status"], "failed")
-        self.assertIn("live Composio unavailable", result["error"])
+        self.assertEqual(result["error"], "toolkit_sync_failed")
+        self.assertNotIn("live Composio unavailable", result["error"])
         toolkit = Toolkit.objects.get(slug="github")
         self.assertEqual(toolkit.sync_status, Toolkit.SYNC_FAILED)
         self.assertIsNone(toolkit.last_synced_at)
         self.assertEqual(toolkit.tool_count, 0)
+
+    def test_sync_failure_never_returns_provider_details_or_secrets(self):
+        secret = "api_key=super-secret Bearer ca_live_123"
+        service = ToolkitSyncService(
+            provider=FakeProvider(error=RuntimeError(secret))
+        )
+
+        result = service.sync_toolkit("github")
+
+        self.assertEqual(result["error"], "toolkit_sync_failed")
+        self.assertNotIn("super-secret", str(result))
+        self.assertNotIn("ca_live_123", str(result))
+        self.assertNotIn("RuntimeError", str(result))
 
     def test_sync_failure_preserves_existing_tools(self):
         service = ToolkitSyncService(provider=FakeProvider(toolkit_payload()))

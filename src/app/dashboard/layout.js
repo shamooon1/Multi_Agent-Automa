@@ -13,7 +13,8 @@ import {
   Settings,
   Bell,
   LogOut,
-  Wrench
+  Wrench,
+  Globe
 } from "lucide-react";
 
 export default function DashboardLayout({ children }) {
@@ -23,6 +24,7 @@ export default function DashboardLayout({ children }) {
   const navItems = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
     { name: "Agents", href: "/dashboard/agents", icon: Bot },
+    { name: "Agentic Browsing", href: "/dashboard/browser", icon: Globe },
     { name: "Toolkits", href: "/dashboard/toolkits", icon: Wrench },
     { name: "Tool Registry", href: "/dashboard/tools", icon: Boxes },
     { name: "Workflows", href: "/dashboard/workflows", icon: GitMerge },

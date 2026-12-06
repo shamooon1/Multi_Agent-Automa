@@ -47,15 +47,17 @@ def build_structured_llm(
 ):
     """Build a Gemini LLM constrained to :class:`WorkerDecision`."""
 
-    kwargs: Dict[str, Any] = {
-        "model": model or resolve_worker_model(),
-        "temperature": 0,
-    }
-    if api_key:
-        kwargs["api_key"] = api_key
-    return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
-        WorkerDecision, method="json_schema"
-    )
+    from engine.llm_fallbacks import with_model_fallbacks
+
+    def build(name: str):
+        kwargs: Dict[str, Any] = {"model": name, "temperature": 0}
+        if api_key:
+            kwargs["api_key"] = api_key
+        return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
+            WorkerDecision, method="json_schema"
+        )
+
+    return with_model_fallbacks(model or resolve_worker_model(), build)
 
 
 def coerce_decision(raw: Any) -> WorkerDecision:

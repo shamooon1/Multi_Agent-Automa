@@ -82,5 +82,5 @@ class IngestRosterTests(TestCase):
         self.assertNotIn("utility_agent", agent_ids)
         for agent in state["roster"]:
             self.assertEqual(
-                set(agent.model_dump()), {"agent_id", "name", "description"}
+                set(agent.model_dump()), {"agent_id", "name", "description", "toolkits"}
             )

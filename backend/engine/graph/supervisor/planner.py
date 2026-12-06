@@ -10,7 +10,7 @@ from pydantic import ValidationError
 
 from engine.graph.schemas import AgentDescriptor, Budget, Plan, PlanningResult
 from engine.graph.supervisor.prompts import build_planning_messages
-from engine.graph.supervisor.validation import validate_plan
+from engine.graph.supervisor.validation import route_steps_by_toolkit, validate_plan
 
 DEFAULT_PLANNER_MODEL = "gemini-3.5-flash-lite"
 
@@ -42,16 +42,17 @@ def build_structured_llm(
     ``DEFAULT_PLANNER_MODEL``.
     """
 
-    kwargs: dict[str, Any] = {
-        "model": model or resolve_planner_model(),
-        "temperature": 0,
-    }
-    if api_key:
-        kwargs["api_key"] = api_key
+    from engine.llm_fallbacks import with_model_fallbacks
 
-    return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
-        Plan, method="json_schema"
-    )
+    def build(name: str):
+        kwargs: dict[str, Any] = {"model": name, "temperature": 0}
+        if api_key:
+            kwargs["api_key"] = api_key
+        return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
+            Plan, method="json_schema"
+        )
+
+    return with_model_fallbacks(model or resolve_planner_model(), build)
 
 
 def _coerce_plan(raw: Any) -> Plan:
@@ -107,6 +108,7 @@ def plan_request(
             errors.append(f"schema_validation:{exc}")
             continue
 
+        notes = route_steps_by_toolkit(plan, roster)
         plan_errors = validate_plan(plan, roster, budget)
         if not plan_errors:
             return PlanningResult(
@@ -115,6 +117,7 @@ def plan_request(
                 plan=plan,
                 attempts=attempts,
                 errors=[],
+                notes=notes,
             )
         errors.extend(plan_errors)
 

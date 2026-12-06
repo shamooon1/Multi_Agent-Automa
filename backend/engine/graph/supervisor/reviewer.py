@@ -80,6 +80,27 @@ def required_data_keys(step: PlanStep) -> List[str]:
     return unique
 
 
+# An agent that "succeeds" by explaining it could not act did not do the
+# step. Matching these phrases makes that a visible failure instead of a
+# silent success that later steps build on. "Could not find any X" (an empty
+# result) is deliberately not matched.
+_INABILITY_RE = re.compile(
+    r"tool limitation"
+    r"|(?:do not|don't|does not|doesn't) have (?:the |a |an |any )?"
+    r"(?:required |necessary |needed )?(?:tool|tools|access|permission|capabilit)"
+    r"|no (?:available |suitable |appropriate )?tools? (?:is |are )?(?:available|to )"
+    r"|(?:could not|couldn't|cannot|can't|unable to|not able to) "
+    r"(?:be )?(?:automatically )?"
+    r"(?:create|created|complete|completed|perform|performed|execute|executed|"
+    r"send|sent|add|added|update|updated|write|written)\b",
+    re.IGNORECASE,
+)
+
+
+def reported_inability(output: str) -> bool:
+    return bool(_INABILITY_RE.search(output or ""))
+
+
 def deterministic_review(step: PlanStep, result: Any) -> ReviewResult:
     """Run mandatory checks without calling any model or tool."""
 
@@ -106,6 +127,12 @@ def deterministic_review(step: PlanStep, result: Any) -> ReviewResult:
         if not call.success:
             detail = call.error or "no tool error detail"
             findings.append(f"tool_error:{call.tool_id}:{detail}")
+
+    if validated.status == "success" and reported_inability(validated.output):
+        findings.append(
+            "agent_reported_inability: the agent said it could not do this "
+            "step (missing tool, access or connection) instead of doing it"
+        )
 
     for key in required_data_keys(step):
         if not _has_data_key(validated.data, key):
@@ -134,18 +161,25 @@ def build_judge_llm(
 
     from langchain_google_genai import ChatGoogleGenerativeAI
 
-    kwargs: Dict[str, Any] = {
-        "model": model
+    from engine.llm_fallbacks import with_model_fallbacks
+
+    primary = (
+        model
         or os.getenv("REVIEW_MODEL")
         or os.getenv("WORKER_MODEL")
-        or DEFAULT_REVIEW_MODEL,
-        "temperature": 0,
-    }
-    if api_key:
-        kwargs["api_key"] = api_key
-    return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
-        JudgeDecision, method="json_schema"
+        or os.getenv("GEMINI_MODEL")
+        or DEFAULT_REVIEW_MODEL
     )
+
+    def build(name: str):
+        kwargs: Dict[str, Any] = {"model": name, "temperature": 0}
+        if api_key:
+            kwargs["api_key"] = api_key
+        return ChatGoogleGenerativeAI(**kwargs).with_structured_output(
+            JudgeDecision, method="json_schema"
+        )
+
+    return with_model_fallbacks(primary, build)
 
 
 def _trim(value: str, limit: int) -> str:

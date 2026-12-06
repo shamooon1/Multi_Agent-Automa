@@ -23,13 +23,24 @@ class FakeTools:
             raise item
         return item
 
-    def execute(self, *, slug, arguments, user_id, connected_account_id=None):
+    def execute(
+        self,
+        *,
+        slug,
+        arguments,
+        user_id,
+        connected_account_id=None,
+        version=None,
+        dangerously_skip_version_check=None,
+    ):
         self.execute_calls.append(
             {
                 "slug": slug,
                 "arguments": arguments,
                 "user_id": user_id,
                 "connected_account_id": connected_account_id,
+                "version": version,
+                "dangerously_skip_version_check": dangerously_skip_version_check,
             }
         )
         item = self.execute_results.pop(0)
@@ -137,6 +148,20 @@ class GatewayClientTests(SimpleTestCase):
         self.assertEqual(result.data, {"ok": True})
         self.assertEqual(tools.execute_calls[0]["user_id"], USER_B)
         self.assertEqual(tools.execute_calls[0]["arguments"], {"title": "Hi"})
+        # No version known: Composio requires an explicit opt-in to "latest".
+        self.assertTrue(tools.execute_calls[0]["dangerously_skip_version_check"])
+
+    def test_execute_pins_version_seen_when_tools_were_loaded(self):
+        tools = FakeTools(
+            execute_results=[{"successful": True, "data": {}, "error": None}]
+        )
+        gateway, _ = self.make_gateway(tools)
+        gateway._tool_versions[TOOL_ID] = "20250905_00"
+
+        gateway.execute(user_id=USER_B, tool_id=TOOL_ID, arguments={}, toolkit="github")
+
+        self.assertEqual(tools.execute_calls[0]["version"], "20250905_00")
+        self.assertIsNone(tools.execute_calls[0]["dangerously_skip_version_check"])
 
     def test_429_is_translated_and_retried_without_semantic_logic(self):
         tools = FakeTools(

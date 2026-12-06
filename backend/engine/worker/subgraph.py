@@ -27,7 +27,11 @@ from engine.gateway.exceptions import (
     ToolResponseSchemaError,
     ToolSchemaStatusError,
 )
-from engine.gateway.registry import ToolDefinition, ToolRegistry
+from engine.gateway.registry import (
+    ACTIVE_SCHEMA_STATUS,
+    ToolDefinition,
+    ToolRegistry,
+)
 from engine.graph.schemas import PlanStep, StepResult, ToolCallRecord
 from engine.worker.act import is_semantic_schema_error, validate_arguments_shape
 from engine.worker.finalize import (
@@ -36,7 +40,19 @@ from engine.worker.finalize import (
     trim,
 )
 from engine.worker.profile import AgentProfile, AgentProfileError, load_agent_profile
-from engine.worker.prompts import build_dependency_summaries, build_worker_messages
+import json
+import logging
+
+logger = logging.getLogger(__name__)
+
+from engine.worker.finalize import compact_tool_data
+
+SUMMARIZE_MIN_CHARS = 600
+from engine.worker.prompts import (
+    build_dependency_summaries,
+    build_summary_messages,
+    build_worker_messages,
+)
 from engine.worker.reason import WorkerDecision, coerce_decision
 
 if TYPE_CHECKING:
@@ -133,6 +149,7 @@ def build_worker_graph(
                 selection = selector.select_tools_for_task(
                     profile.agent_id,
                     step.instruction,
+                    toolkit_slugs=step.selected_toolkit_slugs,
                 )
             if selection.unavailable_tool_ids:
                 return {
@@ -162,7 +179,24 @@ def build_worker_graph(
                 if selected_ids
                 else []
             )
-            registry = ToolRegistry(tools)
+            # Composio marks some tools deprecated; skip them instead of
+            # failing the whole step, as long as usable tools remain.
+            usable = [
+                tool for tool in tools if tool.schema_status == ACTIVE_SCHEMA_STATUS
+            ]
+            skipped = [tool.tool_id for tool in tools if tool not in usable]
+            if skipped:
+                logger.warning(
+                    "skipping deprecated/unusable tools for %s: %s",
+                    profile.agent_id,
+                    ", ".join(skipped),
+                )
+            if tools and not usable:
+                raise ToolSchemaStatusError(
+                    "all selected tools have an unusable schema status "
+                    "(deprecated): " + ", ".join(skipped)
+                )
+            registry = ToolRegistry(usable)
             return {
                 "profile": profile,
                 "registry": registry,
@@ -336,7 +370,44 @@ def build_worker_graph(
         }
 
     def route_after_act(state: WorkerState) -> str:
-        return "reason" if state.get("retry") else "finalize"
+        if state.get("retry"):
+            return "reason"
+        last = state.get("last_result")
+        if not state.get("error") and last is not None and last.success:
+            # Small payloads (an issue key, a message id) are already
+            # readable; only spend a model call on bulky or raw data.
+            try:
+                size = len(json.dumps(compact_tool_data(last.data), default=str))
+            except Exception:
+                size = SUMMARIZE_MIN_CHARS
+            if size >= SUMMARIZE_MIN_CHARS:
+                return "summarize"
+        return "finalize"
+
+    def summarize_node(state: WorkerState) -> Dict[str, Any]:
+        """Turn the raw tool payload into the step's answer.
+
+        One extra model call: it sees the step instruction, the dependency
+        summaries and a compacted copy of the tool result. Any failure keeps
+        the previous behavior (compacted tool data becomes the output).
+        """
+
+        last = state.get("last_result")
+        if last is None:
+            return {}
+        try:
+            messages = build_summary_messages(
+                state["step"],
+                state.get("dependency_summaries") or {},
+                last.tool_id,
+                compact_tool_data(last.data),
+            )
+            decision = coerce_decision(llm.invoke(messages))
+        except Exception:
+            return {}
+        if decision.action == "finalize" and (decision.final_answer or "").strip():
+            return {"decision": decision}
+        return {}
 
     def finalize_node(state: WorkerState) -> Dict[str, Any]:
         result = finalize_step(
@@ -355,6 +426,7 @@ def build_worker_graph(
     builder.add_node("load_profile", load_profile_node)
     builder.add_node("reason", reason_node)
     builder.add_node("act", act_node)
+    builder.add_node("summarize", summarize_node)
     builder.add_node("finalize", finalize_node)
     builder.set_entry_point("load_profile")
     builder.add_edge("load_profile", "reason")
@@ -366,8 +438,9 @@ def build_worker_graph(
     builder.add_conditional_edges(
         "act",
         route_after_act,
-        {"reason": "reason", "finalize": "finalize"},
+        {"reason": "reason", "summarize": "summarize", "finalize": "finalize"},
     )
+    builder.add_edge("summarize", "finalize")
     builder.add_edge("finalize", END)
     return builder.compile()
 

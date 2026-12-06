@@ -24,7 +24,16 @@ DEPRECATED_SCHEMA_STATUS = "deprecated"
 READ_ONLY_TOOL_IDS = frozenset(
     {
         "GITHUB_GET_A_REPOSITORY",
+        "GITHUB_GET_A_USER",
+        "GITHUB_GET_THE_AUTHENTICATED_USER",
+        "GITHUB_LIST_COMMITS",
+        "GITHUB_LIST_REPOSITORIES_FOR_A_USER",
+        "GITHUB_LIST_REPOSITORIES_FOR_AN_ORGANIZATION",
         "GITHUB_LIST_REPOSITORIES_FOR_THE_AUTHENTICATED_USER",
+        "GITHUB_LIST_REPOSITORY_ISSUES",
+        "GITHUB_LIST_REPOSITORY_LANGUAGES",
+        "GITHUB_SEARCH_REPOSITORIES",
+        "GMAIL_FETCH_EMAILS",
         "GMAIL_GET_PROFILE",
         "GOOGLEDRIVE_SEARCH_FILES",
         "NOTION_QUERY_DATABASE",
@@ -59,6 +68,19 @@ def normalize_tool_definition(raw: Any) -> ToolDefinition:
     Composio exposes deprecation via ``is_deprecated`` / ``deprecated`` rather
     than a ``schema_status`` string, so we normalize both into the contract.
     """
+
+    # Provider-wrapped OpenAI format: {"type": "function", "function": {...}}.
+    function = _attr(raw, "function", None)
+    if function is not None and not _attr(raw, "slug", None):
+        fn_name = _attr(function, "name", None)
+        if fn_name:
+            raw = {
+                "slug": fn_name,
+                "toolkit": str(fn_name).split("_", 1)[0].lower(),
+                "name": fn_name,
+                "description": _attr(function, "description", "") or "",
+                "input_parameters": _attr(function, "parameters", None) or {},
+            }
 
     tool_id = _attr(raw, "slug", None) or _attr(raw, "tool_id", None)
     if not tool_id:

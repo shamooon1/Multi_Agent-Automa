@@ -1,7 +1,7 @@
 """Supervisor planner prompts.
 
-Only agent id, name and description from the active roster are serialized
-into the model context. System prompts, tool ids, models and risk overrides
+Only agent id, name, description and app toolkit slugs from the active
+roster are serialized into the model context. System prompts, tool ids, models and risk overrides
 are deliberately excluded.
 """
 
@@ -34,6 +34,18 @@ Rules:
    is reasonable.
 6. When a previous plan failed validation, correct exactly the reported
    problems.
+7. Each agent lists the apps it can use in "toolkits" (e.g. "github",
+   "gmail", "googlesheets"). Route a step that needs an app ONLY to an agent
+   whose toolkits contain that app. An agent with an empty toolkits list
+   cannot use any app.
+8. For every step, set selected_toolkit_slugs to the app slug(s) that step
+   uses, copied exactly from the chosen agent's toolkits. Use one app per step
+   whenever possible; split "read from GitHub and email it" into two steps.
+   Leave selected_toolkit_slugs empty only when the step needs no app.
+9. Never pick individual tools yourself; leave that per-step list empty
+   because tools are chosen later.
+10. If the request needs an app that no agent lists, put that part into
+    unsupported_parts (e.g. "Google Sheets is not connected").
 """
 
 
@@ -51,7 +63,7 @@ def build_planning_messages(
         SystemMessage(content=SYSTEM_PROMPT),
         HumanMessage(
             content=(
-                "AVAILABLE AGENTS (id, name, description only):\n"
+                "AVAILABLE AGENTS (id, name, description, toolkits):\n"
                 f"{roster_json}\n\n"
                 "USER REQUEST:\n"
                 f"{prompt}"

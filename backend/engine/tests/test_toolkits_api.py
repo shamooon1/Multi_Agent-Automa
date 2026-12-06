@@ -245,7 +245,10 @@ class ToolkitApiTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["results"][0]["status"], "failed")
-        self.assertIn("Composio down", response.data["results"][0]["error"])
+        self.assertEqual(
+            response.data["results"][0]["error"], "toolkit_sync_failed"
+        )
+        self.assertNotIn("Composio down", str(response.data))
         self.assertEqual(
             Toolkit.objects.get(slug="gitlab").sync_status,
             Toolkit.SYNC_FAILED,

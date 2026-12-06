@@ -5,6 +5,7 @@ inject any object with a ``fetch_toolkit(slug)`` method, or pass metadata
 directly, so synchronization never requires live Composio access in tests.
 """
 
+import logging
 import os
 from typing import Any, Dict, Iterable, List, Mapping, Optional
 
@@ -19,8 +20,15 @@ from engine.services.toolkit_catalog import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class ToolkitSyncError(RuntimeError):
     """Raised when a sync provider cannot return usable toolkit metadata."""
+
+
+SYNC_FAILED_ERROR = "toolkit_sync_failed"
+INVALID_SLUG_ERROR = "invalid_toolkit_slug"
 
 
 def _read(source: Any, *names: str, default: Any = None) -> Any:
@@ -37,11 +45,6 @@ def _read(source: Any, *names: str, default: Any = None) -> Any:
     return default
 
 
-def _error_text(exc: Exception) -> str:
-    message = str(exc).strip() or exc.__class__.__name__
-    return f"{exc.__class__.__name__}: {message}"[:1000]
-
-
 class ComposioToolkitProvider:
     """Lazy Composio provider used outside tests."""
 
@@ -49,6 +52,25 @@ class ComposioToolkitProvider:
         self.api_key = (
             api_key if api_key is not None else os.getenv("COMPOSIO_API_KEY", "")
         )
+
+    @staticmethod
+    def _fetch_all_pages(client: Any, slug: str, first_page: List[Any]) -> List[Any]:
+        try:
+            http = client.client
+            items: List[Any] = []
+            cursor = None
+            for _ in range(20):
+                kwargs: Dict[str, Any] = {"toolkit_slug": slug, "limit": 1000}
+                if cursor:
+                    kwargs["cursor"] = cursor
+                page = http.tools.list(**kwargs)
+                items.extend(page.items or [])
+                cursor = getattr(page, "next_cursor", None)
+                if not cursor:
+                    break
+            return items if len(items) > len(first_page) else first_page
+        except Exception:
+            return first_page
 
     def fetch_toolkit(self, slug: str) -> Dict[str, Any]:
         if not self.api_key:
@@ -76,6 +98,11 @@ class ComposioToolkitProvider:
         raw_tools = client.tools.get_raw_composio_tools(
             toolkits=[slug], limit=1000
         )
+        if raw_tools and len(raw_tools) >= 1000:
+            # Large toolkits (GitHub has 1000+ tools) are truncated by a
+            # single page; follow the cursor so nothing alphabetically late
+            # (e.g. GITHUB_SEARCH_REPOSITORIES) is silently dropped.
+            raw_tools = self._fetch_all_pages(client, slug, raw_tools)
         meta = _read(toolkit, "meta", default=None)
 
         tools = []
@@ -127,11 +154,11 @@ class ToolkitSyncService:
     ) -> Dict[str, Any]:
         try:
             toolkit = upsert_toolkit(slug)
-        except ValueError as exc:
+        except ValueError:
             return {
                 "slug": slug,
                 "status": "failed",
-                "error": _error_text(exc),
+                "error": INVALID_SLUG_ERROR,
                 "tool_count": 0,
                 "synced_at": None,
             }
@@ -221,12 +248,19 @@ class ToolkitSyncService:
                 "synced_at": synced_at.isoformat(),
             }
         except Exception as exc:
+            logger.warning("toolkit sync failed for %s: %s", toolkit.slug, exc)
             toolkit.sync_status = Toolkit.SYNC_FAILED
             toolkit.save(update_fields=["sync_status", "updated_at"])
             return {
                 "slug": toolkit.slug,
                 "status": "failed",
-                "error": _error_text(exc),
+                "error": SYNC_FAILED_ERROR,
+                "message": (
+                    str(exc)
+                    if isinstance(exc, ToolkitSyncError)
+                    else "Composio request failed. Check COMPOSIO_API_KEY and "
+                    "network access; details are in the Django server log."
+                ),
                 "tool_count": toolkit.tool_count,
                 "synced_at": None,
             }

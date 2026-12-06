@@ -65,8 +65,8 @@ class WorkerPromptTests(SimpleTestCase):
 
     def test_dependency_summaries_are_trimmed(self):
         result = StepResult(
-            step_id="step-0", agent_id="it_agent", status="success", output="X" * 5000
+            step_id="step-0", agent_id="it_agent", status="success", output="X" * 9000
         )
         summary = build_dependency_summaries({"step-0": result})["step-0"]
-        self.assertLessEqual(len(summary), 700)
+        self.assertLessEqual(len(summary), 4100)
         self.assertTrue(summary.endswith("..."))

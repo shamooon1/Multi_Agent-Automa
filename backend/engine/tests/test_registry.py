@@ -12,6 +12,7 @@ EXPECTED_AGENTS = {
     "crm_agent",
     "knowledge_agent",
     "utility_agent",
+    "browser_agent",  # added by migration 0005
 }
 
 
@@ -28,7 +29,7 @@ class AgentRegistryTests(TestCase):
         )
         for agent in roster:
             self.assertEqual(
-                set(agent.model_dump()), {"agent_id", "name", "description"}
+                set(agent.model_dump()), {"agent_id", "name", "description", "toolkits"}
             )
 
     def test_inactive_agents_are_excluded(self):

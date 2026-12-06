@@ -8,75 +8,55 @@ from django.test import TestCase
 from engine.models import Agent, AgentToolkit, Toolkit
 
 
+# One owner per app: no app appears under two agents.
 EXPECTED_TOOLKITS = {
     "it_agent": {
-        "github",
-        "gitlab",
-        "jira",
-        "linear",
-        "slack",
-        "notion",
-        "sentry",
-        "datadog",
-        "vercel",
-        "cloudflare",
-    },
-    "crm_agent": {
-        "hubspot",
-        "salesforce",
-        "pipedrive",
-        "zoho_crm",
-        "airtable",
-        "googlesheets",
-        "whatsapp",
-    },
-    "sales_agent": {
-        "gmail",
-        "outlook",
-        "linkedin",
-        "hubspot",
-        "googlecalendar",
-        "slack",
-        "googlesheets",
-    },
-    "marketing_agent": {
-        "linkedin",
-        "canva",
-        "mailchimp",
-        "hubspot",
-        "googleanalytics",
-        "googleads",
-        "meta_ads",
-        "youtube",
-        "slack",
-    },
-    "hr_agent": {
-        "gmail",
-        "outlook",
-        "microsoft365",
-        "googlecalendar",
-        "googledrive",
-        "googledocs",
-        "notion",
-    },
-    "research_agent": {
-        "web_search",
-        "notion",
-        "googledrive",
-        "googledocs",
-        "googlesheets",
+        "github", "gitlab", "bitbucket", "jira", "linear", "sentry",
+        "vercel", "supabase", "posthog",
     },
     "security_ops_agent": {
-        "jira",
-        "slack",
-        "github",
-        "sentry",
-        "datadog",
-        "cloudflare",
+        "datadog", "cloudflare", "pagerduty", "snyk", "servicenow",
+        "freshservice", "jumpcloud",
     },
+    "hr_agent": {"gmail", "outlook", "microsoft365", "slack"},
+    "communication_agent": {"whatsapp", "agentphone", "dialpad"},
+    "productivity_agent": {
+        "notion", "googlecalendar", "googletasks", "todoist", "trello",
+        "asana", "clickup", "monday", "calendly", "zoom",
+    },
+    "content_agent": {
+        "googledocs", "googledrive", "dropbox", "box", "one_drive",
+        "youtube", "canva", "figma",
+    },
+    "crm_agent": {
+        "googlesheets", "airtable", "hubspot", "salesforce", "zoho",
+        "pipedrive", "attio", "affinity", "freshdesk",
+    },
+    "sales_agent": {"linkedin"},
+    "marketing_agent": {
+        "mailchimp", "klaviyo", "brevo", "semrush", "googleanalytics",
+        "googleads", "meta_ads",
+    },
+    "research_agent": {
+        "composio_search", "tavily", "exa", "serpapi", "firecrawl", "apify",
+        "scrapingbee", "browserbase_tool",
+    },
+    "ai_agent": {
+        "openai", "gemini", "perplexityai", "elevenlabs", "mem0", "zenrows",
+        "metatextai", "admakeai", "brain_graph", "entelligence", "datarobot",
+    },
+    "commerce_agent": {
+        "stripe", "shopify", "paypal", "square", "razorpay", "gumroad",
+        "lemon_squeezy",
+    },
+    "support_agent": {
+        "zendesk", "intercom", "help_scout", "front", "gorgias", "zoho_desk",
+        "botstar",
+    },
+    "browser_agent": set(),
 }
 
-EXPECTED_TOOLKIT_COUNT = 31
+EXPECTED_TOOLKIT_COUNT = len(set().union(*EXPECTED_TOOLKITS.values()))
 EXPECTED_LINK_COUNT = sum(len(slugs) for slugs in EXPECTED_TOOLKITS.values())
 
 
@@ -137,13 +117,15 @@ class SeedToolkitDomainsTests(TestCase):
         self.run_seed()
 
         self.assertEqual(
-            Toolkit.objects.get(slug="github").domains, ["it", "security_ops"]
+            Toolkit.objects.get(slug="github").domains,
+            ["dev_tools", "it"],
         )
         self.assertEqual(
-            Toolkit.objects.get(slug="hubspot").domains, ["crm", "sales", "marketing"]
+            Toolkit.objects.get(slug="hubspot").domains, ["crm"]
         )
         self.assertEqual(
-            Toolkit.objects.get(slug="notion").domains, ["it", "hr", "research"]
+            Toolkit.objects.get(slug="notion").domains,
+            ["productivity"],
         )
 
     def test_seed_priorities_follow_assignment_order(self):
@@ -157,20 +139,27 @@ class SeedToolkitDomainsTests(TestCase):
             [
                 "github",
                 "gitlab",
+                "bitbucket",
                 "jira",
                 "linear",
-                "slack",
-                "notion",
                 "sentry",
-                "datadog",
                 "vercel",
-                "cloudflare",
+                "supabase",
+                "posthog",
             ],
         )
         self.assertEqual(
             [link.priority for link in links],
             [(index + 1) * 10 for index in range(len(links))],
         )
+
+    def test_retired_zoho_crm_slug_is_disabled(self):
+        Toolkit.objects.create(slug="zoho_crm", name="Zoho Crm", is_enabled=True)
+
+        self.run_seed()
+
+        self.assertFalse(Toolkit.objects.get(slug="zoho_crm").is_enabled)
+        self.assertTrue(Toolkit.objects.get(slug="zoho").is_enabled)
 
     def test_seed_reactivates_inactive_seeded_agent(self):
         Agent.objects.filter(agent_id="it_agent").update(is_active=False)
@@ -185,11 +174,24 @@ class SeedToolkitDomainsTests(TestCase):
         self.assertEqual(
             EXPECTED_TOOLKITS["security_ops_agent"],
             {
-                "jira",
-                "slack",
-                "github",
-                "sentry",
+                # Monitoring, ticketing, vulnerability findings and directory
+                # admin only. No secret stores (e.g. password vaults) and no
+                # offensive or unrestricted infrastructure-control toolkits.
                 "datadog",
                 "cloudflare",
+                "pagerduty",
+                "snyk",
+                "servicenow",
+                "freshservice",
+                "jumpcloud",
             },
         )
+
+    def test_every_app_has_exactly_one_owner(self):
+        self.run_seed()
+
+        seen = {}
+        for agent_id, slugs in EXPECTED_TOOLKITS.items():
+            for slug in slugs:
+                self.assertNotIn(slug, seen, f"{slug}: {seen.get(slug)} and {agent_id}")
+                seen[slug] = agent_id

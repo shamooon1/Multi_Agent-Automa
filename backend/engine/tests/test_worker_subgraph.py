@@ -11,7 +11,7 @@ from engine.gateway.registry import ToolDefinition
 from engine.gateway.resilience import CircuitBreaker, RetryPolicy, call_with_retry
 from engine.graph.schemas import StepResult
 from engine.models import Agent
-from engine.tests.fakes import FakeDecisionLLM, make_step, tool_call
+from engine.tests.fakes import FakeDecisionLLM, finalize, make_step, tool_call
 from engine.worker.subgraph import build_worker_graph, run_worker_step
 
 TOOL_ID = "JIRA_CREATE_ISSUE"
@@ -132,6 +132,18 @@ class WorkerSubgraphTests(TestCase):
         self.assertEqual(result.status, "failed")
         self.assertIn("schema status", result.error)
         self.assertEqual(gateway.calls, [])
+
+    def test_deprecated_tool_is_skipped_when_active_tools_remain(self):
+        active = jira_tool()
+        deprecated = jira_tool(status="deprecated").model_copy(
+            update={"tool_id": "JIRA_FIND_USERS", "name": "Find users"}
+        )
+        gateway = FakeGateway(tools=[deprecated, active])
+        llm = FakeDecisionLLM([finalize("done")])
+        result = run_worker_step(
+            step=make_step(), user_id="user-a", gateway=gateway, llm=llm
+        )
+        self.assertEqual(result.status, "success", result.error)
 
     def test_schema_error_then_corrected_call_succeeds(self):
         gateway = FakeGateway(

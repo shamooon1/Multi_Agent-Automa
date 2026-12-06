@@ -64,7 +64,10 @@ class PlanningService:
                 "ok": False,
                 "status": "failed",
                 "attempts": 0,
-                "errors": [f"planner_error:{type(exc).__name__}"],
+                "errors": [
+                    f"planner_error:{type(exc).__name__}",
+                    f"planner_detail:{str(exc).strip()[:400]}",
+                ],
                 "plan": None,
                 "steps": [],
                 "selected_agents": [],
@@ -96,6 +99,24 @@ class PlanningService:
             }
 
         errors = list(result.errors)
+        notes = list(result.notes)
+        known_toolkits = {
+            slug for agent in roster for slug in agent.toolkits
+        }
+        not_connected: List[str] = []
+        if result.plan is not None and result.status == "planned":
+            for step in result.plan.steps:
+                for slug in step.selected_toolkit_slugs:
+                    if slug not in known_toolkits and slug not in not_connected:
+                        not_connected.append(slug)
+        if not_connected:
+            # Stop before running anything: no agent can use these apps yet.
+            errors.append(
+                "toolkit_not_available:"
+                + ",".join(not_connected)
+                + " (connect and sync it on the Toolkits page, then use "
+                "Sync all so an agent gets its tools)"
+            )
         step_payloads: List[Dict[str, Any]] = []
         selected_tool_ids: List[str] = []
         selected_toolkit_slugs: List[str] = []
@@ -122,6 +143,7 @@ class PlanningService:
                                 step.instruction,
                                 requested_tool_ids=requested_tool_ids,
                                 max_tools=max_tools,
+                                toolkit_slugs=step.selected_toolkit_slugs,
                             )
                     except Exception as exc:
                         selection_error = (
@@ -129,6 +151,7 @@ class PlanningService:
                         )
                         errors.append(selection_error)
 
+                planned_toolkits = list(step.selected_toolkit_slugs)
                 if selection is not None:
                     step.selected_tool_ids = list(selection.selected_tool_ids)
                     step.selected_toolkit_slugs = list(
@@ -142,6 +165,14 @@ class PlanningService:
                         selection.unavailable_tool_ids
                     )
                     missing_toolkits.extend(selection.missing_toolkits)
+                    if (
+                        planned_toolkits
+                        and not selection.selected_tool_ids
+                    ):
+                        errors.append(
+                            f"no_tools_selected:{step.id}:{step.agent_id}:"
+                            + ",".join(planned_toolkits)
+                        )
 
                 if step.agent_id not in selected_agent_ids:
                     selected_agent_ids.append(step.agent_id)
@@ -203,7 +234,8 @@ class PlanningService:
             "selected_tool_ids": _dedupe(selected_tool_ids),
             "selected_toolkit_slugs": _dedupe(selected_toolkit_slugs),
             "unavailable_tool_ids": _dedupe(unavailable_tool_ids),
-            "missing_toolkits": _dedupe(missing_toolkits),
+            "missing_toolkits": _dedupe(missing_toolkits + not_connected),
+            "notes": notes,
         }
 
 

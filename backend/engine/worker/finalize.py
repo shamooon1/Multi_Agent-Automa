@@ -55,14 +55,53 @@ def redact(value: Any, depth: int = 0) -> Any:
     return value
 
 
+# Provider payloads (GitHub especially) carry dozens of API-template links per
+# object. They waste the model's context and bury the useful fields.
+KEEP_URL_KEYS = frozenset({"html_url", "web_url", "download_url", "homepage", "web_view_link", "webviewlink"})
+DROP_KEYS = frozenset({"node_id", "gravatar_id", "permissions", "license_url"})
+NESTED_IDENTITY_KEYS = ("login", "name", "html_url", "email")
+
+
+def compact_tool_data(value: Any, depth: int = 0) -> Any:
+    """Drop API-template links and noisy metadata; keep human-useful fields."""
+
+    if depth >= MAX_REDACT_DEPTH:
+        return value
+    if isinstance(value, dict):
+        has_html = "html_url" in value
+        cleaned: dict[str, Any] = {}
+        for key, item in value.items():
+            lowered = str(key).lower()
+            if lowered in DROP_KEYS:
+                continue
+            if lowered.endswith("_url") and lowered not in KEEP_URL_KEYS:
+                continue
+            if lowered == "url" and has_html:
+                continue
+            if item is None or item == "" or item == [] or item == {}:
+                continue
+            if (
+                depth > 0
+                and isinstance(item, dict)
+                and "login" in item
+                and lowered in {"owner", "user", "author", "committer", "assignee", "creator"}
+            ):
+                item = {k: item[k] for k in NESTED_IDENTITY_KEYS if item.get(k)}
+                cleaned[key] = item
+                continue
+            cleaned[key] = compact_tool_data(item, depth + 1)
+        return cleaned
+    if isinstance(value, (list, tuple)):
+        return [compact_tool_data(item, depth + 1) for item in list(value)[:MAX_LIST_ITEMS]]
+    return value
+
+
 def serialize_result_data(result: ToolExecutionResult) -> str:
     """Render a tool payload for the step output after redaction."""
 
     if result.data is None:
         return ""
-    cleaned = redact(result.data)
-    if isinstance(cleaned, str):
-        return trim(cleaned, MAX_OUTPUT_CHARS)
+    cleaned = redact(compact_tool_data(result.data))
     return trim(cleaned, MAX_OUTPUT_CHARS)
 
 
@@ -71,7 +110,7 @@ def extract_result_data(result: Optional[ToolExecutionResult]) -> dict[str, Any]
 
     if result is None or not result.success or not isinstance(result.data, dict):
         return {}
-    cleaned = redact(result.data)
+    cleaned = redact(compact_tool_data(result.data))
     return cleaned if isinstance(cleaned, dict) else {}
 
 
@@ -91,7 +130,7 @@ def build_tool_call_record(
     return ToolCallRecord(
         tool_id=decision.tool_id or "",
         arguments=redact(decision.arguments),
-        result=redact(result.data) if result is not None else None,
+        result=redact(compact_tool_data(result.data)) if result is not None else None,
         error=trim(cleaned_error) if cleaned_error is not None else None,
         success=bool(success),
         is_mutating=bool(result and result.is_mutating),

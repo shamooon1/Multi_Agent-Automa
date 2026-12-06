@@ -201,5 +201,5 @@ class PlanningApiTests(TestCase):
 
     def test_legacy_orchestrate_route_is_still_available(self):
         match = resolve("/api/orchestrate/")
-        view = getattr(match.func, "__wrapped__", match.func)
-        self.assertEqual(view.__name__, "run_orchestrator")
+        self.assertEqual(match.func.__module__, "core.views")
+        self.assertIn("post", match.func.cls.http_method_names)

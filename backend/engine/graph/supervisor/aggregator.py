@@ -12,6 +12,8 @@ REFERENCE_KEY_RE = re.compile(
     r"(?i)(^id$|_id$|^key$|_key$|^url$|_url$|^uri$|_uri$|^link$|_link$)"
 )
 MAX_REFERENCE_CHARS = 300
+MAX_REFERENCES = 10
+LINK_KEY_RE = re.compile(r"(?i)(^html_url$|^web_url$|^web_view_link$|^webviewlink$|^link$|^permalink$|_link$)")
 
 
 @dataclass(frozen=True)
@@ -86,9 +88,12 @@ def _unconfirmed_mutation_ids(result: StepResult) -> List[str]:
 
 
 def _render_entry(step_id: str, result: StepResult) -> str:
-    details = _short(result.output or result.error or "No details recorded.")
+    details = _short(result.output or result.error or "No details recorded.", 2000)
     line = f"- {step_id} ({result.agent_id}): {details}"
-    references = _unique(_collect_references(result.data))
+    all_refs = _unique(_collect_references(result.data))
+    # Prefer human links (html_url etc.) over raw ids; keep the list short.
+    links = [ref for ref in all_refs if LINK_KEY_RE.search(ref.split("=", 1)[0])]
+    references = (links or all_refs)[:MAX_REFERENCES]
     if references:
         line += " References: " + ", ".join(references)
     return line
